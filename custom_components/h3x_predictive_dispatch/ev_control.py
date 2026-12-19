@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+from collections import deque
 from datetime import datetime, timedelta
+from statistics import median_low
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import HomeAssistantError
@@ -72,6 +74,7 @@ class EvChargeController:
         self._last_device = ""
         self._meter_at: datetime | None = None
         self._last_currents: list[float] = []
+        self._headroom_samples: deque[tuple[datetime, int]] = deque()
         self.data: dict = {}
 
     def start(self) -> None:
@@ -232,11 +235,29 @@ class EvChargeController:
         status: str,
     ) -> int:
         fuse_amps = grid_w / (3 * NOMINAL_PHASE_VOLTAGE_V)
+        planned_w = float(data.get("target_power_w", 0)) if data.get("action") == "charge" else 0
+        live_reserve_w = self.coordinator._heat_pump_priority_reserve_w()
+        limit = charger_headroom(
+            phases, currents, fuse_amps, maximum,
+            battery_w=battery_w, planned_charge_w=planned_w, priority_reserve_w=live_reserve_w,
+        )
+        # Forecasts already account for individual battery charge windows.
+        # Learn the site's recurring phase imbalance while the battery is idle.
+        while self._headroom_samples and now - self._headroom_samples[0][0] > timedelta(minutes=6):
+            self._headroom_samples.popleft()
+        if abs(battery_w) < 300 and not planned_w:
+            self._headroom_samples.append((now, limit))
+        planning_maximum = min(
+            maximum,
+            max(MIN_CHARGE_A, median_low([amps for _, amps in self._headroom_samples]))
+            if self._headroom_samples else maximum,
+        )
         windows = select_charge_slots(
-            rows, now, deadline, remaining, fuse_amps, maximum,
+            rows, now, deadline, remaining, fuse_amps, planning_maximum,
             float(self.option(CONF_HEAT_PUMP_PRIORITY_POWER_W)),
         )
         result["windows"] = [window.as_dict() for window in windows]
+        result["planning_max_a"] = planning_maximum
         scheduled = sum(window.expected_kwh for window in windows)
         result["planned_kwh"] = round(min(scheduled, remaining), 3)
         result["shortfall_kwh"] = round(max(remaining - scheduled, 0), 3)
@@ -248,12 +269,7 @@ class EvChargeController:
         elif battery_w > 300 or data.get("action") == "discharge":
             result["status"] = "battery_discharging"
         else:
-            planned_w = float(data.get("target_power_w", 0)) if data.get("action") == "charge" else 0
-            limit = charger_headroom(
-                phases, currents, fuse_amps, min(maximum, current_slot.amps),
-                battery_w=battery_w, planned_charge_w=planned_w,
-                priority_reserve_w=self.coordinator._heat_pump_priority_reserve_w(),
-            )
+            limit = min(limit, current_slot.amps)
             result["headroom_a"] = limit
             if limit >= MIN_CHARGE_A:
                 result["status"] = "charging"

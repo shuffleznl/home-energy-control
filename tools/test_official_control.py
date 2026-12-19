@@ -69,6 +69,27 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(selected), 3)
         self.assertLess(sum(slot.expected_kwh for slot in selected), 35)
 
+    def test_ev_plan_budgets_for_measured_phase_headroom(self):
+        now = datetime(2026, 12, 19, 22, tzinfo=timezone.utc)
+        end = now + timedelta(hours=2)
+        control = object.__new__(ev_control.EvChargeController)
+        control.coordinator = SimpleNamespace(_heat_pump_priority_reserve_w=lambda: 0)
+        control.option = lambda key: 0
+        control._headroom_samples = ev_control.deque()
+        rows = [{
+            "start": now.isoformat(), "end": end.isoformat(), "action": "idle",
+            "buy_price": 0.30, "target_power_w": 0, "load_p90_w": 2500,
+        }]
+        result = {}
+        amps = control._scheduled_limit(
+            result, {"action": "idle"}, rows, now, end, 20, 27600, 16, 0,
+            [(22, 5060, 230), (8, 1840, 230), (10, 2300, 230)], [0, 0, 0],
+            "preparing",
+        )
+        self.assertEqual(amps, 13)
+        self.assertEqual(result["planning_max_a"], 13)
+        self.assertGreater(result["shortfall_kwh"], 0)
+
     def test_webasto_profile_has_a_zero_current_tail(self):
         now = datetime.now(timezone.utc)
         profile = ev_control.charge_profile(now, 16)
