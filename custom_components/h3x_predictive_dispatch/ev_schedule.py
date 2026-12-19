@@ -83,17 +83,29 @@ def select_charge_slots(
         energy_kwh = amps * nominal_w_per_amp * hours / 1000 * DELIVERY_FACTOR
         candidates.append(ChargeSlot(start, end, row["buy_price"], amps, energy_kwh))
 
-    # Prefer earlier delivery among nearly equal prices. Keep meaningfully
-    # cheaper slots ahead of expensive ones.
+    if not candidates or remaining_kwh <= 0:
+        return []
     ranked = sorted(candidates, key=lambda slot: slot.price)
-    selected = []
-    while ranked and remaining_kwh > 0:
-        ceiling = ranked[0].price + PRICE_TOLERANCE
-        count = next((i for i, slot in enumerate(ranked) if slot.price > ceiling), len(ranked))
-        for slot in sorted(ranked[:count], key=lambda slot: slot.start):
-            selected.append(slot)
-            remaining_kwh -= slot.expected_kwh
-            if remaining_kwh <= 0:
-                break
-        ranked = ranked[count:]
+    capacity = 0.0
+    for marginal in ranked:
+        capacity += marginal.expected_kwh
+        if capacity >= remaining_kwh:
+            break
+    else:
+        return sorted(candidates, key=lambda slot: slot.start)
+
+    # Keep substantially cheaper energy. For the slots that decide when the
+    # target can be met, compare with the marginal price rather than fixed bands.
+    cheaper = marginal.price - PRICE_TOLERANCE
+    selected = [slot for slot in ranked if slot.price < cheaper]
+    remaining_kwh -= sum(slot.expected_kwh for slot in selected)
+    comparable = [
+        slot for slot in ranked
+        if cheaper <= slot.price <= marginal.price + PRICE_TOLERANCE
+    ]
+    for slot in sorted(comparable, key=lambda slot: slot.start):
+        if remaining_kwh <= 0:
+            break
+        selected.append(slot)
+        remaining_kwh -= slot.expected_kwh
     return sorted(selected, key=lambda slot: slot.start)

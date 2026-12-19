@@ -90,6 +90,20 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["planning_max_a"], 13)
         self.assertGreater(result["shortfall_kwh"], 0)
 
+    def test_running_ev_keeps_earlier_slot_near_marginal_price(self):
+        start = datetime(2026, 12, 19, 22, 30, tzinfo=timezone.utc)
+        prices = (0.30273, 0.28267, 0.30111, 0.39)
+        rows = []
+        for index, price in enumerate(prices):
+            slot_start = start + timedelta(hours=index)
+            rows.append({
+                "start": slot_start.isoformat(),
+                "end": (slot_start + timedelta(hours=1)).isoformat(),
+                "action": "idle", "buy_price": price, "target_power_w": 0, "load_p90_w": 3500,
+            })
+        planned = ev_control.select_charge_slots(rows, start, start + timedelta(hours=4), 16, 40, 14)
+        self.assertEqual([slot.price for slot in planned], [0.30273, 0.28267])
+
     def test_webasto_profile_has_a_zero_current_tail(self):
         now = datetime.now(timezone.utc)
         profile = ev_control.charge_profile(now, 16)
