@@ -7,14 +7,14 @@ Add this configuration to `configuration.yaml`, merging it into any existing `lo
 ```yaml
 lovelace:
   dashboards:
-    h3x-predictive-dispatch:
+    home-energy-control:
       mode: yaml
       title: Home Energy Control
       icon: mdi:home-battery
       show_in_sidebar: true
-      filename: custom_components/h3x_predictive_dispatch/dashboards/h3x-predictive-dispatch.yaml
+      filename: custom_components/home_energy_control/dashboards/home-energy-control.yaml
 ```
 
-Restart Home Assistant after changing the dashboard configuration. The packaged YAML follows integration updates. For a dashboard imported in storage mode, reimport the YAML when upgrading. The Energy card uses your Home Assistant Energy settings and shows cumulative energy today. The Live power tiles show Dispatch's instantaneous readings.
+Restart Home Assistant after changing the dashboard configuration. The packaged YAML follows integration updates. For a dashboard imported in storage mode, reimport the YAML when upgrading and set its URL to `home-energy-control`. The Energy card uses your Home Assistant Energy settings and shows cumulative energy today. The live power tiles show instantaneous readings.
 
-The dashboard uses the default Predictive Dispatch entity IDs. If you have renamed a Dispatch entity, adjust the corresponding dashboard reference. Battery readings resolve through the official Pylontech bindings in Dispatch. Open the Pylontech device page for manufacturer controls and diagnostics.
+The dashboard uses the default `home_energy_control_*` entity IDs. If you rename an entity, adjust the corresponding dashboard reference. Open the official Pylontech, OCPP, or local heat pump integration for device controls and diagnostics.

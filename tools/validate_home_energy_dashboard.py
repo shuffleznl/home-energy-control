@@ -12,16 +12,16 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-DASHBOARD = ROOT / "dashboards" / "h3x-predictive-dispatch.yaml"
+DASHBOARD = ROOT / "dashboards" / "home-energy-control.yaml"
 PACKAGED_DASHBOARD = (
     ROOT
     / "custom_components"
-    / "h3x_predictive_dispatch"
+    / "home_energy_control"
     / "dashboards"
-    / "h3x-predictive-dispatch.yaml"
+    / "home-energy-control.yaml"
 )
-INTEGRATION = ROOT / "custom_components" / "h3x_predictive_dispatch"
-DEVICE_NAME = "Pylontech H3X Predictive Dispatch"
+INTEGRATION = ROOT / "custom_components" / "home_energy_control"
+DEVICE_NAME = "Home Energy Control"
 
 
 def _slugify(value: str) -> str:
@@ -45,7 +45,7 @@ def _literal_keyword(call: ast.Call, key: str) -> str | None:
     return None
 
 
-def _expected_predictive_entities() -> set[str]:
+def _expected_optimizer_entities() -> set[str]:
     """Derive default entity IDs from descriptions and English translations."""
     strings = json.loads((INTEGRATION / "strings.json").read_text(encoding="utf-8"))
     translations = strings["entity"]
@@ -155,6 +155,9 @@ def main() -> None:
     assert [view["title"] for view in dashboard["views"]] == [
         "Overview", "Battery & prices", "EV charging", "Heat pump", "Settings",
     ]
+    assert [view["path"] for view in dashboard["views"]] == [
+        "overview", "forecast", "ev", "heat-pump", "controls",
+    ]
     assert dashboard["title"] == "Home Energy Control"
     required = (
         "type: energy-distribution",
@@ -166,28 +169,31 @@ def main() -> None:
         "phase_a_power_w",
         "phase_b_power_w",
         "phase_c_power_w",
-        "sensor.pylontech_h3x_predictive_dispatch_battery_soc",
-        "sensor.pylontech_h3x_predictive_dispatch_measured_battery_power",
-        "sensor.pylontech_h3x_predictive_dispatch_grid_charge_headroom",
-        "switch.pylontech_h3x_predictive_dispatch_automatic_control",
+        "sensor.home_energy_control_battery_soc",
+        "sensor.home_energy_control_measured_battery_power",
+        "sensor.home_energy_control_grid_charge_headroom",
+        "switch.home_energy_control_automatic_control",
         "/config/integrations/integration/ocpp",
+        "navigation_path: /home-energy-control/ev",
+        "navigation_path: /home-energy-control/heat-pump",
     )
     for token in required:
         if token not in source:
             raise AssertionError(f"dashboard missing {token!r}")
-    if "pylontech_h3x_energy_arbitrage" in source:
-        raise AssertionError("dashboard still references the conflicting legacy domain")
+    for token in ("pylontech_h3x_energy_arbitrage", "h3x_predictive_dispatch", "h3x-predictive-dispatch"):
+        if token in source:
+            raise AssertionError(f"dashboard still references a legacy namespace: {token}")
 
     dashboard_entities = {
         entity_id
         for entity_id in _dashboard_entity_ids(dashboard)
         if re.fullmatch(
             r"(?:sensor|select|number|switch)\."
-            r"pylontech_h3x_predictive_dispatch_[a-z0-9_]+",
+            r"home_energy_control_[a-z0-9_]+",
             entity_id,
         )
     }
-    unknown_entities = dashboard_entities - _expected_predictive_entities()
+    unknown_entities = dashboard_entities - _expected_optimizer_entities()
     if unknown_entities:
         raise AssertionError(
             "dashboard references entities not created by the integration: "

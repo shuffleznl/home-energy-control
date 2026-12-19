@@ -32,7 +32,7 @@ from .ev_schedule import MIN_CHARGE_A, charger_headroom, select_charge_slots
 from .site_forecast import finite_number
 
 if TYPE_CHECKING:
-    from .coordinator import H3XPredictiveDispatchCoordinator
+    from .coordinator import HomeEnergyControlCoordinator
 
 PROFILE_ID = 7714
 PROFILE_STACK = 10
@@ -59,7 +59,7 @@ def charge_profile(now: datetime, amps: int) -> dict:
 class EvChargeController:
     """Run the charging schedule and per-phase guard independently of battery refreshes."""
 
-    def __init__(self, coordinator: H3XPredictiveDispatchCoordinator) -> None:
+    def __init__(self, coordinator: HomeEnergyControlCoordinator) -> None:
         self.coordinator = coordinator
         self.hass = coordinator.hass
         self.option = coordinator._option

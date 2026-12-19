@@ -1,4 +1,4 @@
-"""Sensors for Pylontech H3X energy arbitrage."""
+"""Sensors for Home Energy Control."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from .const import (
     NORDPOOL_CONF_CURRENCY,
     NORDPOOL_DOMAIN,
 )
-from .coordinator import H3XPredictiveDispatchCoordinator
+from .coordinator import HomeEnergyControlCoordinator
 
 MONETARY_SENSOR_KEYS = frozenset(
     {
@@ -58,7 +58,7 @@ UNRECORDED_PLAN_ATTRIBUTES = frozenset(
 
 
 @dataclass(frozen=True, kw_only=True)
-class H3XPredictiveDispatchSensorDescription(SensorEntityDescription):
+class HomeEnergyControlSensorDescription(SensorEntityDescription):
     """Describe an arbitrage sensor."""
 
     value_fn: Callable[[dict[str, Any]], Any]
@@ -338,27 +338,27 @@ def _ev_discharge_status(data: dict[str, Any]) -> str:
     return "monitoring"
 
 
-SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
-    H3XPredictiveDispatchSensorDescription(
+SENSORS: tuple[HomeEnergyControlSensorDescription, ...] = (
+    HomeEnergyControlSensorDescription(
         key="ev_charge_plan", translation_key="ev_charge_plan",
         name="EV charging plan",
         icon="mdi:calendar-clock", value_fn=lambda data: _ev_control(data).get("status", "disabled"),
         extra_fn=_ev_control,
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="managed_ev_power", translation_key="managed_ev_power",
         name="Webasto estimated power",
         device_class=SensorDeviceClass.POWER, state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfPower.WATT,
         value_fn=lambda data: _ev_control(data).get("power_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="ev_applied_current", translation_key="ev_applied_current",
         name="Webasto applied current limit",
         device_class=SensorDeviceClass.CURRENT, state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement="A", value_fn=lambda data: _ev_control(data).get("limit_a"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="decision",
         translation_key="decision",
         name="Decision",
@@ -366,7 +366,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         value_fn=lambda data: data.get("action"),
         extra_fn=_decision_attributes,
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="battery_soc",
         translation_key="battery_soc",
         name="Battery state of charge",
@@ -375,7 +375,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.get("soc"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="measured_battery_power",
         translation_key="measured_battery_power",
         name="Measured battery power",
@@ -384,7 +384,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: _attribute(data, "measured_battery_power_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="target_power",
         translation_key="target_power",
         name="Target power",
@@ -393,7 +393,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.get("target_power_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="target_power_percent",
         translation_key="target_power_percent",
         name="Target power percent",
@@ -401,7 +401,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.get("target_power_percent"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="battery_system_capacity",
         translation_key="battery_system_capacity",
         name="Battery system capacity",
@@ -412,7 +412,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "battery_system_capacity_kwh"
         ),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="battery_usable_capacity",
         translation_key="battery_usable_capacity",
         name="Battery usable capacity",
@@ -423,7 +423,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "battery_usable_capacity_kwh"
         ),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="target_c_rate",
         translation_key="target_c_rate",
         name="Target C-rate",
@@ -431,7 +431,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:speedometer",
         value_fn=lambda data: (data.get("attributes") or {}).get("target_c_rate"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="home_load_power",
         translation_key="home_load_power",
         name="Home load power",
@@ -441,7 +441,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:home-lightning-bolt",
         value_fn=lambda data: data.get("load_power_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="ev_charger_power",
         translation_key="ev_charger_power",
         name="EV charger power",
@@ -456,7 +456,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "charging_active": _attribute(data, "ev_charging_active"),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="battery_supported_load_power",
         translation_key="battery_supported_load_power",
         name="Battery-supported load power",
@@ -475,7 +475,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             ),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="ev_discharge_status",
         translation_key="ev_discharge_status",
         name="EV discharge status",
@@ -500,7 +500,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             ),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="solar_power",
         translation_key="solar_power",
         name="Solar power",
@@ -516,7 +516,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             ),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="economic_grid_charge_power",
         translation_key="economic_grid_charge_power",
         name="Economic grid charge power",
@@ -540,7 +540,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             ),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="live_solar_surplus_power",
         translation_key="live_solar_surplus_power",
         name="Live solar surplus power",
@@ -550,7 +550,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:solar-power-variant",
         value_fn=lambda data: data.get("live_solar_surplus_power_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_net_power",
         translation_key="grid_net_power",
         name="Grid net power",
@@ -560,7 +560,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:transmission-tower",
         value_fn=lambda data: data.get("grid_net_power_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_import_power",
         translation_key="grid_import_power",
         name="Grid import power",
@@ -570,7 +570,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:transmission-tower-import",
         value_fn=lambda data: data.get("grid_import_power_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_import_average_power",
         translation_key="grid_import_average_power",
         name="Grid import 15-minute average",
@@ -580,7 +580,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:chart-bell-curve",
         value_fn=lambda data: data.get("grid_import_average_power_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_import_7d_average",
         translation_key="grid_import_7d_average",
         name="Grid import 7-day average",
@@ -589,7 +589,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: _attribute(data, "grid_import_7d_average_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_import_week_over_week",
         translation_key="grid_import_week_over_week",
         name="Grid import week-over-week change",
@@ -598,7 +598,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: _attribute(data, "grid_import_week_over_week_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_import_trend",
         translation_key="grid_import_trend",
         name="Grid import trend",
@@ -607,7 +607,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:trending-up",
         value_fn=lambda data: _attribute(data, "grid_import_trend_w_per_min"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_connection_capacity",
         translation_key="grid_connection_capacity",
         name="Grid connection capacity",
@@ -622,7 +622,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             ),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="battery_circuit_capacity",
         translation_key="battery_circuit_capacity",
         name="Battery circuit capacity",
@@ -634,7 +634,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "rating": _attribute(data, "battery_circuit_rating"),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_charge_headroom",
         translation_key="grid_charge_headroom",
         name="Grid charge headroom",
@@ -644,7 +644,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:transmission-tower-import",
         value_fn=lambda data: data.get("grid_charge_headroom_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="grid_diagnostics_status",
         translation_key="grid_diagnostics_status",
         name="Grid diagnostics status",
@@ -695,7 +695,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "phase_c_power_w": (_attribute(data, "grid_phase_power_w") or [None] * 3)[2],
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="forecast_load_power",
         translation_key="forecast_load_power",
         name="Next-slot forecast load power",
@@ -709,7 +709,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "slot_end": _attribute(data, "forecast_power_slot_end"),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="forecast_solar_power",
         translation_key="forecast_solar_power",
         name="Next-slot forecast solar power",
@@ -723,7 +723,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "slot_end": _attribute(data, "forecast_power_slot_end"),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="next_charge_slot",
         translation_key="next_charge_slot",
         name="Next charge slot",
@@ -731,7 +731,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         value_fn=lambda data: _slot_state(data, "next_charge_slot"),
         extra_fn=lambda data: _slot_attributes(data, "next_charge_slot"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="next_discharge_slot",
         translation_key="next_discharge_slot",
         name="Next discharge slot",
@@ -739,7 +739,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         value_fn=lambda data: _slot_state(data, "next_discharge_slot"),
         extra_fn=lambda data: _slot_attributes(data, "next_discharge_slot"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="periodic_full_charge_slot",
         translation_key="periodic_full_charge_slot",
         name="Periodic full-charge slot",
@@ -747,13 +747,13 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         value_fn=_periodic_full_charge_slot_state,
         extra_fn=lambda data: _slot_attributes(data, "periodic_full_charge_slot"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="current_price",
         translation_key="current_price",
         name="Current price",
         value_fn=lambda data: data.get("current_price"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="price_trend",
         translation_key="price_trend",
         name="Price trend",
@@ -761,21 +761,21 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         value_fn=lambda data: _attribute(data, "price_trend_direction"),
         extra_fn=_price_trend_attributes,
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="reason",
         translation_key="reason",
         name="Decision reason",
         icon="mdi:text-search",
         value_fn=lambda data: data.get("reason"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="first_slot_value",
         translation_key="first_slot_value",
         name="First slot value",
         device_class=SensorDeviceClass.MONETARY,
         value_fn=lambda data: data.get("estimated_first_slot_value"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="estimated_savings",
         translation_key="estimated_savings",
         name="Estimated savings",
@@ -783,7 +783,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:cash-multiple",
         value_fn=lambda data: data.get("estimated_plan_value"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="estimated_savings_today",
         translation_key="estimated_savings_today",
         name="Estimated savings today",
@@ -791,7 +791,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:cash-clock",
         value_fn=lambda data: data.get("estimated_today_value"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="baseline_grid_cost",
         translation_key="baseline_grid_cost",
         name="Baseline grid cost",
@@ -799,7 +799,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:cash-remove",
         value_fn=lambda data: _attribute(data, "baseline_grid_cost"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="optimized_grid_cost",
         translation_key="optimized_grid_cost",
         name="Optimized grid cost",
@@ -807,7 +807,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:cash-check",
         value_fn=lambda data: _attribute(data, "optimized_grid_cost"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="modeled_cycle_cost",
         translation_key="modeled_cycle_cost",
         name="Modeled cycle cost",
@@ -815,7 +815,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:battery-heart-variant",
         value_fn=lambda data: _attribute(data, "modeled_cycle_cost"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="modeled_transition_cost",
         translation_key="modeled_transition_cost",
         name="Modeled transition cost",
@@ -823,7 +823,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:swap-horizontal",
         value_fn=lambda data: _attribute(data, "modeled_transition_cost"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="forecast_accuracy",
         translation_key="forecast_accuracy",
         name="Load forecast MAE",
@@ -833,7 +833,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:target",
         value_fn=lambda data: _attribute(data, "load_forecast_mae_w"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="equivalent_full_cycles",
         translation_key="equivalent_full_cycles",
         name="Planned equivalent full cycles",
@@ -841,7 +841,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:battery-sync",
         value_fn=lambda data: _attribute(data, "equivalent_full_cycles"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="planned_charge_energy",
         translation_key="planned_charge_energy",
         name="Planned charge energy",
@@ -850,7 +850,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:battery-plus",
         value_fn=lambda data: data.get("planned_charge_kwh"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="planned_discharge_energy",
         translation_key="planned_discharge_energy",
         name="Planned discharge energy",
@@ -859,7 +859,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:battery-minus",
         value_fn=lambda data: data.get("planned_discharge_kwh"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="planned_grid_charge_energy",
         translation_key="planned_grid_charge_energy",
         name="Planned grid charge energy",
@@ -868,7 +868,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:transmission-tower-import",
         value_fn=lambda data: data.get("planned_grid_charge_kwh"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="planned_solar_charge_energy",
         translation_key="planned_solar_charge_energy",
         name="Planned solar charge energy",
@@ -877,7 +877,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:solar-power-variant",
         value_fn=lambda data: data.get("planned_solar_charge_kwh"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="planned_self_consumption_energy",
         translation_key="planned_self_consumption_energy",
         name="Planned self-consumption energy",
@@ -886,7 +886,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:home-battery",
         value_fn=lambda data: data.get("planned_self_consumption_kwh"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="planned_battery_export_energy",
         translation_key="planned_battery_export_energy",
         name="Planned battery export energy",
@@ -895,7 +895,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         icon="mdi:transmission-tower-export",
         value_fn=lambda data: data.get("planned_grid_export_kwh"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="forecast_load_energy",
         translation_key="forecast_load_energy",
         name="Forecast load energy",
@@ -908,7 +908,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "horizon_end": _attribute(data, "forecast_horizon_end"),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="forecast_solar_energy",
         translation_key="forecast_solar_energy",
         name="Forecast solar energy",
@@ -921,7 +921,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
             "horizon_end": _attribute(data, "forecast_horizon_end"),
         },
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="price_plan",
         translation_key="price_plan",
         name="Price plan",
@@ -929,7 +929,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         value_fn=lambda data: data.get("current_price"),
         extra_fn=_price_plan_attributes,
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="resolution_minutes",
         translation_key="resolution_minutes",
         name="Price resolution",
@@ -938,7 +938,7 @@ SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.get("resolution_minutes"),
     ),
-    H3XPredictiveDispatchSensorDescription(
+    HomeEnergyControlSensorDescription(
         key="slots_available",
         translation_key="slots_available",
         name="Price slots available",
@@ -954,24 +954,24 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up sensors from a config entry."""
-    coordinator: H3XPredictiveDispatchCoordinator = entry.runtime_data
+    coordinator: HomeEnergyControlCoordinator = entry.runtime_data
     async_add_entities(
-        H3XPredictiveDispatchSensor(coordinator, entry, description) for description in SENSORS
+        HomeEnergyControlSensor(coordinator, entry, description) for description in SENSORS
     )
 
 
-class H3XPredictiveDispatchSensor(CoordinatorEntity[H3XPredictiveDispatchCoordinator], SensorEntity):
+class HomeEnergyControlSensor(CoordinatorEntity[HomeEnergyControlCoordinator], SensorEntity):
     """A diagnostic sensor for the arbitrage controller."""
 
     _unrecorded_attributes = UNRECORDED_PLAN_ATTRIBUTES
-    entity_description: H3XPredictiveDispatchSensorDescription
+    entity_description: HomeEnergyControlSensorDescription
     _attr_has_entity_name = True
 
     def __init__(
         self,
-        coordinator: H3XPredictiveDispatchCoordinator,
+        coordinator: HomeEnergyControlCoordinator,
         entry: ConfigEntry,
-        description: H3XPredictiveDispatchSensorDescription,
+        description: HomeEnergyControlSensorDescription,
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)

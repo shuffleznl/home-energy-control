@@ -1,4 +1,4 @@
-"""Select controls for Pylontech H3X energy arbitrage."""
+"""Select controls for Home Energy Control."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from .const import (
     STRATEGY_PROFILES,
     TERMINAL_SOC_MODES,
 )
-from .coordinator import H3XPredictiveDispatchCoordinator
+from .coordinator import HomeEnergyControlCoordinator
 from .electrical import (
     BATTERY_CIRCUIT_RATINGS,
     GRID_CONNECTION_RATINGS,
@@ -42,15 +42,15 @@ from .electrical import (
 
 
 @dataclass(frozen=True, kw_only=True)
-class H3XPredictiveDispatchSelectDescription(SelectEntityDescription):
+class HomeEnergyControlSelectDescription(SelectEntityDescription):
     """Describe an arbitrage select control."""
 
     option_key: str
     options: tuple[str, ...]
 
 
-SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
-    H3XPredictiveDispatchSelectDescription(
+SELECTS: tuple[HomeEnergyControlSelectDescription, ...] = (
+    HomeEnergyControlSelectDescription(
         key="grid_connection_rating",
         translation_key="grid_connection_rating",
         name="Grid connection rating",
@@ -58,7 +58,7 @@ SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
         option_key=CONF_GRID_CONNECTION_RATING,
         options=GRID_CONNECTION_RATINGS,
     ),
-    H3XPredictiveDispatchSelectDescription(
+    HomeEnergyControlSelectDescription(
         key="battery_circuit_rating",
         translation_key="battery_circuit_rating",
         name="Battery circuit rating",
@@ -66,7 +66,7 @@ SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
         option_key=CONF_BATTERY_CIRCUIT_RATING,
         options=BATTERY_CIRCUIT_RATINGS,
     ),
-    H3XPredictiveDispatchSelectDescription(
+    HomeEnergyControlSelectDescription(
         key="load_forecast_mode",
         translation_key="load_forecast_mode",
         name="Load forecast mode",
@@ -74,7 +74,7 @@ SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
         option_key=CONF_LOAD_FORECAST_MODE,
         options=LOAD_FORECAST_MODES,
     ),
-    H3XPredictiveDispatchSelectDescription(
+    HomeEnergyControlSelectDescription(
         key="ev_forecast_mode",
         translation_key="ev_forecast_mode",
         name="EV forecast mode",
@@ -82,7 +82,7 @@ SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
         option_key=CONF_EV_FORECAST_MODE,
         options=EV_FORECAST_MODES,
     ),
-    H3XPredictiveDispatchSelectDescription(
+    HomeEnergyControlSelectDescription(
         key="strategy_profile",
         translation_key="strategy_profile",
         name="Strategy profile",
@@ -90,7 +90,7 @@ SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
         option_key=CONF_STRATEGY_PROFILE,
         options=STRATEGY_PROFILES,
     ),
-    H3XPredictiveDispatchSelectDescription(
+    HomeEnergyControlSelectDescription(
         key="terminal_soc_mode",
         translation_key="terminal_soc_mode",
         name="End-of-horizon SOC",
@@ -98,7 +98,7 @@ SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
         option_key=CONF_TERMINAL_SOC_MODE,
         options=TERMINAL_SOC_MODES,
     ),
-    H3XPredictiveDispatchSelectDescription(
+    HomeEnergyControlSelectDescription(
         key="discharge_power_mode",
         translation_key="discharge_power_mode",
         name="Discharge power mode",
@@ -106,7 +106,7 @@ SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
         option_key=CONF_DISCHARGE_POWER_MODE,
         options=DISCHARGE_POWER_MODES,
     ),
-    H3XPredictiveDispatchSelectDescription(
+    HomeEnergyControlSelectDescription(
         key="pv_orientation",
         translation_key="pv_orientation",
         name="PV orientation",
@@ -114,7 +114,7 @@ SELECTS: tuple[H3XPredictiveDispatchSelectDescription, ...] = (
         option_key=CONF_PV_ORIENTATION,
         options=PV_ORIENTATIONS,
     ),
-    H3XPredictiveDispatchSelectDescription(
+    HomeEnergyControlSelectDescription(
         key="solar_forecast_source",
         translation_key="solar_forecast_source",
         name="Solar forecast source",
@@ -131,25 +131,25 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up select controls from a config entry."""
-    coordinator: H3XPredictiveDispatchCoordinator = entry.runtime_data
+    coordinator: HomeEnergyControlCoordinator = entry.runtime_data
     async_add_entities(
-        H3XPredictiveDispatchSelect(coordinator, entry, description)
+        HomeEnergyControlSelect(coordinator, entry, description)
         for description in SELECTS
     )
 
 
-class H3XPredictiveDispatchSelect(CoordinatorEntity[H3XPredictiveDispatchCoordinator], SelectEntity):
+class HomeEnergyControlSelect(CoordinatorEntity[HomeEnergyControlCoordinator], SelectEntity):
     """A runtime select control for the arbitrage optimizer."""
 
-    entity_description: H3XPredictiveDispatchSelectDescription
+    entity_description: HomeEnergyControlSelectDescription
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(
         self,
-        coordinator: H3XPredictiveDispatchCoordinator,
+        coordinator: HomeEnergyControlCoordinator,
         entry: ConfigEntry,
-        description: H3XPredictiveDispatchSelectDescription,
+        description: HomeEnergyControlSelectDescription,
     ) -> None:
         """Initialize the select control."""
         super().__init__(coordinator)

@@ -1,4 +1,4 @@
-"""Coordinator and optimizer for Pylontech H3X energy arbitrage."""
+"""Coordinator and optimizer for Home Energy Control."""
 
 from __future__ import annotations
 
@@ -327,7 +327,7 @@ class Decision:
         return data
 
 
-class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+class HomeEnergyControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Fetch prices, optimize dispatch, and apply H3X controls."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:

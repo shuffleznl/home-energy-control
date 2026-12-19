@@ -6,7 +6,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-SENSOR_PATH = Path("custom_components/h3x_predictive_dispatch/sensor.py")
+SENSOR_PATH = Path("custom_components/home_energy_control/sensor.py")
 
 
 def keyword_name(node: ast.keyword) -> str:
@@ -42,7 +42,7 @@ def main() -> None:
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
-        and dotted_name(node.func).endswith("H3XPredictiveDispatchSensorDescription")
+        and dotted_name(node.func).endswith("HomeEnergyControlSensorDescription")
     ]
     if not descriptions:
         raise AssertionError("no sensor descriptions found")

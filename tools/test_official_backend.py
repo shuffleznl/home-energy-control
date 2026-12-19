@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
-    "official_backend", ROOT / "custom_components/h3x_predictive_dispatch/backend.py"
+    "official_backend", ROOT / "custom_components/home_energy_control/backend.py"
 )
 backend = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(backend)

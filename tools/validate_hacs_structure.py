@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOMAIN = "h3x_predictive_dispatch"
+DOMAIN = "home_energy_control"
 REQUIRED_MANIFEST_KEYS = {
     "domain",
     "documentation",
@@ -78,7 +78,7 @@ def main() -> None:
     for path in (
         ROOT / "README.md",
         custom_components / DOMAIN / "brand" / "icon.png",
-        custom_components / DOMAIN / "dashboards" / "h3x-predictive-dispatch.yaml",
+        custom_components / DOMAIN / "dashboards" / "home-energy-control.yaml",
         custom_components / DOMAIN / "strings.json",
         custom_components / DOMAIN / "translations" / "en.json",
     ):

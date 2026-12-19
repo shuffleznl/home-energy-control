@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INTEGRATION = ROOT / "custom_components/h3x_predictive_dispatch"
+INTEGRATION = ROOT / "custom_components/home_energy_control"
 
 
 def main():
@@ -49,18 +49,18 @@ def main():
     coordinator = (INTEGRATION / "coordinator.py").read_text(encoding="utf-8")
     assert 'return -percent if action == "charge" else percent' in coordinator
     assert 'hass.data.get("pylontech_h3x_bridge"' not in coordinator
-    dashboard = (ROOT / "dashboards/h3x-predictive-dispatch.yaml").read_text(
+    dashboard = (ROOT / "dashboards/home-energy-control.yaml").read_text(
         encoding="utf-8"
     )
     assert dashboard == (
-        INTEGRATION / "dashboards/h3x-predictive-dispatch.yaml"
+        INTEGRATION / "dashboards/home-energy-control.yaml"
     ).read_text(encoding="utf-8")
     assert "pylontech_h3x_bridge" not in dashboard
     assert "force_charge" not in dashboard
     assert "readback_raw" not in dashboard
     assert "/config/integrations/integration/pylontech_fh3x" in dashboard
-    assert "sensor.pylontech_h3x_predictive_dispatch_measured_battery_power" in dashboard
-    assert "sensor.pylontech_h3x_predictive_dispatch_battery_soc" in dashboard
+    assert "sensor.home_energy_control_measured_battery_power" in dashboard
+    assert "sensor.home_energy_control_battery_soc" in dashboard
     assert not re.search(r"(?:sensor|number|select)\.fh3x15khy3peu_", dashboard)
     print("official backend and dashboard contract validated")
 

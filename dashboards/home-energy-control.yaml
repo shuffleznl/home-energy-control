@@ -1,7 +1,7 @@
 title: Home Energy Control
 views:
 - title: Overview
-  path: h3x-predictive-dispatch
+  path: overview
   icon: mdi:home-battery
   type: sections
   max_columns: 3
@@ -13,32 +13,32 @@ views:
       heading: Live power
       icon: mdi:flash
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_grid_net_power
+      entity: sensor.home_energy_control_grid_net_power
       name: Net grid
       icon: mdi:transmission-tower
       color: blue
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_solar_power
+      entity: sensor.home_energy_control_solar_power
       name: Solar
       icon: mdi:solar-power-variant
       color: amber
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_home_load_power
+      entity: sensor.home_energy_control_home_load_power
       name: Home load
       icon: mdi:home-lightning-bolt
       color: deep-orange
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_measured_battery_power
+      entity: sensor.home_energy_control_measured_battery_power
       name: Battery
       icon: mdi:battery-charging
       color: teal
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_ev_charger_power
+      entity: sensor.home_energy_control_ev_charger_power
       name: EV charging
       icon: mdi:ev-station
       color: purple
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_grid_charge_headroom
+      entity: sensor.home_energy_control_grid_charge_headroom
       name: Battery charging headroom
       icon: mdi:gauge
       color: blue
@@ -46,11 +46,11 @@ views:
       title: Site power · last 12 hours
       hours_to_show: 12
       entities:
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_net_power
+      - entity: sensor.home_energy_control_grid_net_power
         name: Net grid
-      - entity: sensor.pylontech_h3x_predictive_dispatch_solar_power
+      - entity: sensor.home_energy_control_solar_power
         name: Solar
-      - entity: sensor.pylontech_h3x_predictive_dispatch_home_load_power
+      - entity: sensor.home_energy_control_home_load_power
         name: Home load
   - type: grid
     column_span: 1
@@ -59,22 +59,22 @@ views:
       heading: Battery dispatch
       icon: mdi:battery-sync
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_battery_soc
+      entity: sensor.home_energy_control_battery_soc
       name: State of charge
       icon: mdi:battery-high
       color: teal
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_decision
+      entity: sensor.home_energy_control_decision
       name: Current action
       icon: mdi:battery-sync
       color: teal
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_target_power
+      entity: sensor.home_energy_control_target_power
       name: Requested power
       icon: mdi:battery-arrow-up-down
       color: teal
     - type: tile
-      entity: switch.pylontech_h3x_predictive_dispatch_automatic_control
+      entity: switch.home_energy_control_automatic_control
       name: Automatic control
       tap_action:
         action: more-info
@@ -82,23 +82,23 @@ views:
       color: teal
     - type: markdown
       content: |-
-        {% set reason = state_attr('sensor.pylontech_h3x_predictive_dispatch_decision', 'reason') %}
-        {% set error = state_attr('sensor.pylontech_h3x_predictive_dispatch_decision', 'apply_error') %}
-        {% set blocked = state_attr('sensor.pylontech_h3x_predictive_dispatch_decision', 'control_blocked_reason') %}
+        {% set reason = state_attr('sensor.home_energy_control_decision', 'reason') %}
+        {% set error = state_attr('sensor.home_energy_control_decision', 'apply_error') %}
+        {% set blocked = state_attr('sensor.home_energy_control_decision', 'control_blocked_reason') %}
         {% if blocked %}**Control paused** · {{ blocked }}
         {% elif error %}**Control error** · {{ error }}
         {% elif reason %}{{ reason }}
         {% else %}Waiting for the first update.
         {% endif %}
       entity_id:
-      - sensor.pylontech_h3x_predictive_dispatch_decision
+      - sensor.home_energy_control_decision
     - type: history-graph
       title: Battery response · last 12 hours
       hours_to_show: 12
       entities:
-      - entity: sensor.pylontech_h3x_predictive_dispatch_measured_battery_power
+      - entity: sensor.home_energy_control_measured_battery_power
         name: Measured
-      - entity: sensor.pylontech_h3x_predictive_dispatch_target_power
+      - entity: sensor.home_energy_control_target_power
         name: Requested magnitude
   - type: grid
     column_span: 1
@@ -107,20 +107,20 @@ views:
       heading: Today's outlook
       icon: mdi:calendar-today
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_current_price
+      entity: sensor.home_energy_control_current_price
       name: Import price
       icon: mdi:currency-eur
       color: indigo
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_estimated_savings_today
+      entity: sensor.home_energy_control_estimated_savings_today
       name: Modeled savings today
       icon: mdi:chart-line
       color: teal
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_next_charge_slot
+      entity: sensor.home_energy_control_next_charge_slot
       name: Next charge
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_next_discharge_slot
+      entity: sensor.home_energy_control_next_discharge_slot
       name: Next discharge
     - type: energy-distribution
       title: Energy today
@@ -133,16 +133,16 @@ views:
       icon: mdi:ev-station
       tap_action:
         action: navigate
-        navigation_path: /h3x-predictive-dispatch/ev
+        navigation_path: /home-energy-control/ev
     - type: entities
       entities:
-      - entity: sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan
+      - entity: sensor.home_energy_control_ev_charge_plan
         name: Schedule status
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan
+        entity: sensor.home_energy_control_ev_charge_plan
         attribute: remaining_kwh
         name: Energy still needed (kWh)
-      - entity: sensor.pylontech_h3x_predictive_dispatch_ev_applied_current
+      - entity: sensor.home_energy_control_ev_applied_current
         name: Webasto current limit
   - type: grid
     column_span: 1
@@ -152,16 +152,16 @@ views:
       icon: mdi:heat-pump
       tap_action:
         action: navigate
-        navigation_path: /h3x-predictive-dispatch/heat-pump
+        navigation_path: /home-energy-control/heat-pump
     - type: markdown
       title: Electrical input
       content: |-
-        {% set meter = state_attr('sensor.pylontech_h3x_predictive_dispatch_decision', 'heat_pump_power_entity') %}
+        {% set meter = state_attr('sensor.home_energy_control_decision', 'heat_pump_power_entity') %}
         {% if meter %}{{ states(meter, with_unit=true) }}{% else %}Choose a heat-pump meter in the integration options.{% endif %}
     - type: entities
       entities:
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: heat_pump_forecast_kwh
         name: Forecast input (kWh)
 - title: Battery & prices
@@ -178,7 +178,7 @@ views:
       icon: mdi:calendar-clock
     - type: markdown
       content: |-
-        {% set rows = state_attr('sensor.pylontech_h3x_predictive_dispatch_price_plan', 'dispatch_plan') or [] %}
+        {% set rows = state_attr('sensor.home_energy_control_price_plan', 'dispatch_plan') or [] %}
         {% if rows | length %}
         | Starts | Battery | Load | PV | Buy |
         |:--|:--|--:|--:|--:|
@@ -191,18 +191,18 @@ views:
         Waiting for a dispatch plan.
         {% endif %}
       entity_id:
-      - sensor.pylontech_h3x_predictive_dispatch_price_plan
+      - sensor.home_energy_control_price_plan
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_forecast_load_power
+      entity: sensor.home_energy_control_forecast_load_power
       name: Next interval · load
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_forecast_solar_power
+      entity: sensor.home_energy_control_forecast_solar_power
       name: Next interval · solar
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_forecast_load_energy
+      entity: sensor.home_energy_control_forecast_load_energy
       name: Horizon · load
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_forecast_solar_energy
+      entity: sensor.home_energy_control_forecast_solar_energy
       name: Horizon · solar
   - type: grid
     column_span: 1
@@ -211,66 +211,66 @@ views:
       heading: Cost and battery use
       icon: mdi:chart-bar
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_baseline_grid_cost
+      entity: sensor.home_energy_control_baseline_grid_cost
       name: Modeled cost without dispatch
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_optimized_grid_cost
+      entity: sensor.home_energy_control_optimized_grid_cost
       name: Modeled cost with dispatch
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_modeled_cycle_cost
+      entity: sensor.home_energy_control_modeled_cycle_cost
       name: Modeled wear
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_planned_equivalent_full_cycles
+      entity: sensor.home_energy_control_planned_equivalent_full_cycles
       name: Planned cycles
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_planned_solar_charge_energy
+      entity: sensor.home_energy_control_planned_solar_charge_energy
       name: Solar to battery
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_planned_self_consumption_energy
+      entity: sensor.home_energy_control_planned_self_consumption_energy
       name: Battery to home
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_planned_grid_charge_energy
+      entity: sensor.home_energy_control_planned_grid_charge_energy
       name: Grid to battery
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_planned_battery_export_energy
+      entity: sensor.home_energy_control_planned_battery_export_energy
       name: Battery to grid
     - type: entities
       title: Forecast inputs
       entities:
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: weather_forecast_source
         name: Weather entity
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: weather_forecast_hours
         name: Hourly weather slots
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: load_calendar_status
         name: Load calendar
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: scheduled_load_events
         name: Timed loads in horizon
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: load_forecast_source
         name: Demand model
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: heat_pump_forecast_status
         name: Heat pump model
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: heat_pump_history_intervals
         name: Heat pump training intervals
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: heat_pump_forecast_kwh
         name: Heat pump forecast (kWh)
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: solar_forecast_source
         name: PV model
 - title: EV charging
@@ -286,30 +286,30 @@ views:
       title: Charging controls
       show_header_toggle: false
       entities:
-      - entity: switch.pylontech_h3x_predictive_dispatch_smart_ev_charging
-      - entity: number.pylontech_h3x_predictive_dispatch_ev_target_energy
-      - entity: number.pylontech_h3x_predictive_dispatch_ev_departure_hour
+      - entity: switch.home_energy_control_smart_ev_charging
+      - entity: number.home_energy_control_ev_target_energy
+      - entity: number.home_energy_control_ev_departure_hour
         name: Departure hour (local)
-      - entity: number.pylontech_h3x_predictive_dispatch_ev_max_current
-      - entity: sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan
+      - entity: number.home_energy_control_ev_max_current
+      - entity: sensor.home_energy_control_ev_charge_plan
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan
+        entity: sensor.home_energy_control_ev_charge_plan
         attribute: charger_status
         name: Webasto connector
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan
+        entity: sensor.home_energy_control_ev_charge_plan
         attribute: delivered_kwh
         name: Delivered since connection (kWh)
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan
+        entity: sensor.home_energy_control_ev_charge_plan
         attribute: shortfall_kwh
         name: Unscheduled energy (kWh)
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan
+        entity: sensor.home_energy_control_ev_charge_plan
         attribute: phase_currents_a
         name: Webasto phase currents (A)
-      - entity: sensor.pylontech_h3x_predictive_dispatch_ev_applied_current
-      - entity: sensor.pylontech_h3x_predictive_dispatch_ev_discharge_status
+      - entity: sensor.home_energy_control_ev_applied_current
+      - entity: sensor.home_energy_control_ev_discharge_status
       - type: button
         name: OCPP devices
         icon: mdi:ev-station
@@ -323,9 +323,9 @@ views:
     - type: markdown
       title: Planned charge windows
       entity_id:
-      - sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan
+      - sensor.home_energy_control_ev_charge_plan
       content: |-
-        {% set plan = 'sensor.pylontech_h3x_predictive_dispatch_ev_charge_plan' %}
+        {% set plan = 'sensor.home_energy_control_ev_charge_plan' %}
         {% set windows = state_attr(plan, 'windows') or [] %}
         {% set error = state_attr(plan, 'error') %}
         {% if error %}**Control unavailable** · {{ error }}{% endif %}
@@ -342,11 +342,11 @@ views:
       title: Webasto and site power · 24 hours
       hours_to_show: 24
       entities:
-      - entity: sensor.pylontech_h3x_predictive_dispatch_managed_ev_power
+      - entity: sensor.home_energy_control_managed_ev_power
         name: Webasto estimated power
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_net_power
+      - entity: sensor.home_energy_control_grid_net_power
         name: Net grid
-      - entity: sensor.pylontech_h3x_predictive_dispatch_measured_battery_power
+      - entity: sensor.home_energy_control_measured_battery_power
         name: Battery
 - title: Heat pump
   path: heat-pump
@@ -361,24 +361,24 @@ views:
       title: Heat pump forecast
       show_header_toggle: false
       entities:
-      - entity: switch.pylontech_h3x_predictive_dispatch_heat_pump_forecast
+      - entity: switch.home_energy_control_heat_pump_forecast
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: heat_pump_forecast_status
         name: Model status
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: heat_pump_history_intervals
         name: Training intervals
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: weather_forecast_source
         name: Weather source
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: heat_pump_forecast_kwh
         name: Heat pump in horizon (kWh)
-      - entity: sensor.pylontech_h3x_predictive_dispatch_forecast_load_energy
+      - entity: sensor.home_energy_control_forecast_load_energy
         name: Whole-site horizon
   - type: grid
     column_span: 2
@@ -386,14 +386,14 @@ views:
     - type: markdown
       title: Electrical input
       content: |-
-        {% set meter = state_attr('sensor.pylontech_h3x_predictive_dispatch_decision', 'heat_pump_power_entity') %}
+        {% set meter = state_attr('sensor.home_energy_control_decision', 'heat_pump_power_entity') %}
         {% if meter %}{{ states(meter, with_unit=true) }}{% else %}Choose a heat-pump meter in the integration options.{% endif %}
     - type: markdown
       title: Next heat pump intervals
       entity_id:
-      - sensor.pylontech_h3x_predictive_dispatch_price_plan
+      - sensor.home_energy_control_price_plan
       content: |-
-        {% set rows = state_attr('sensor.pylontech_h3x_predictive_dispatch_price_plan', 'load_forecast') or [] %}
+        {% set rows = state_attr('sensor.home_energy_control_price_plan', 'load_forecast') or [] %}
         {% if rows and rows[0].heat_pump_w is number %}
         | Start | Outdoor | Heat pump | Whole site |
         | :--- | ---: | ---: | ---: |
@@ -419,117 +419,117 @@ views:
       title: Optimizer controls
       show_header_toggle: false
       entities:
-      - entity: switch.pylontech_h3x_predictive_dispatch_automatic_control
+      - entity: switch.home_energy_control_automatic_control
         name: Automatic control
-      - entity: select.pylontech_h3x_predictive_dispatch_strategy_profile
+      - entity: select.home_energy_control_strategy_profile
         name: Strategy profile
-      - entity: select.pylontech_h3x_predictive_dispatch_end_of_horizon_soc
+      - entity: select.home_energy_control_end_of_horizon_soc
         name: End-of-horizon SOC
-      - entity: select.pylontech_h3x_predictive_dispatch_discharge_power_mode
+      - entity: select.home_energy_control_discharge_power_mode
         name: Discharge mode
-      - entity: select.pylontech_h3x_predictive_dispatch_load_forecast_mode
+      - entity: select.home_energy_control_load_forecast_mode
         name: Load forecast
-      - entity: select.pylontech_h3x_predictive_dispatch_ev_forecast_mode
+      - entity: select.home_energy_control_ev_forecast_mode
         name: EV analysis
-      - entity: switch.pylontech_h3x_predictive_dispatch_ev_discharge_block
+      - entity: switch.home_energy_control_ev_discharge_block
         name: Block battery discharge while EV charging
-      - entity: number.pylontech_h3x_predictive_dispatch_ev_detection_threshold
+      - entity: number.home_energy_control_ev_detection_threshold
         name: Metered EV threshold
-      - entity: switch.pylontech_h3x_predictive_dispatch_periodic_full_charge
+      - entity: switch.home_energy_control_periodic_full_charge
         name: Periodic full charge
-      - entity: number.pylontech_h3x_predictive_dispatch_forecast_risk_percentile
+      - entity: number.home_energy_control_forecast_risk_percentile
         name: Forecast risk (50 expected / 90 worst-case)
-      - entity: number.pylontech_h3x_predictive_dispatch_minimum_action_duration
+      - entity: number.home_energy_control_minimum_action_duration
         name: Minimum action duration
     - type: entities
       title: Strategy profile guide
       show_header_toggle: false
       entities:
       - type: attribute
-        entity: select.pylontech_h3x_predictive_dispatch_strategy_profile
+        entity: select.home_energy_control_strategy_profile
         attribute: active_profile_description
         name: Selected profile
       - type: attribute
-        entity: select.pylontech_h3x_predictive_dispatch_strategy_profile
+        entity: select.home_energy_control_strategy_profile
         attribute: conservative
         name: Conservative
       - type: attribute
-        entity: select.pylontech_h3x_predictive_dispatch_strategy_profile
+        entity: select.home_energy_control_strategy_profile
         attribute: typical
         name: Typical
       - type: attribute
-        entity: select.pylontech_h3x_predictive_dispatch_strategy_profile
+        entity: select.home_energy_control_strategy_profile
         attribute: spread
         name: Spread
       - type: attribute
-        entity: select.pylontech_h3x_predictive_dispatch_strategy_profile
+        entity: select.home_energy_control_strategy_profile
         attribute: aggressive
         name: Aggressive
     - type: entities
       title: Forecast configuration and status
       show_header_toggle: false
       entities:
-      - entity: switch.pylontech_h3x_predictive_dispatch_heat_pump_forecast
+      - entity: switch.home_energy_control_heat_pump_forecast
         name: Heat pump forecast
-      - entity: switch.pylontech_h3x_predictive_dispatch_solar_input
+      - entity: switch.home_energy_control_solar_input
         name: Solar input
-      - entity: select.pylontech_h3x_predictive_dispatch_solar_forecast_source
+      - entity: select.home_energy_control_solar_forecast_source
         name: Solar forecast source
-      - entity: select.pylontech_h3x_predictive_dispatch_pv_orientation
+      - entity: select.home_energy_control_pv_orientation
         name: PV orientation
-      - entity: number.pylontech_h3x_predictive_dispatch_pv_panel_count
+      - entity: number.home_energy_control_pv_panel_count
         name: PV panel count
-      - entity: number.pylontech_h3x_predictive_dispatch_pv_panel_wp_rating
+      - entity: number.home_energy_control_pv_panel_wp_rating
         name: PV panel Wp
-      - entity: number.pylontech_h3x_predictive_dispatch_pv_inverter_limit
+      - entity: number.home_energy_control_pv_inverter_limit
         name: PV inverter limit
-      - entity: number.pylontech_h3x_predictive_dispatch_solcast_refresh_interval
+      - entity: number.home_energy_control_solcast_refresh_interval
         name: Solcast refresh interval
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: solar_forecast_source
         name: Active forecast source
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: solcast_fetched_at
         name: Solcast last fetched
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: solcast_interval_count
         name: Solcast intervals
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: solcast_status
         name: Solcast status
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: solcast_error
         name: Solcast last error
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_decision
+        entity: sensor.home_energy_control_decision
         attribute: forecast_power_slot_start
         name: Next forecast interval starts
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_solar_power
+        entity: sensor.home_energy_control_solar_power
         attribute: entity
         name: Selected SMA PV entity
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_solar_power
+        entity: sensor.home_energy_control_solar_power
         attribute: measurement_source
         name: Live SMA measurement source
     - type: entities
       title: Dutch retail price assumptions
       show_header_toggle: false
       entities:
-      - entity: switch.pylontech_h3x_predictive_dispatch_dutch_retail_tariff
+      - entity: switch.home_energy_control_dutch_retail_tariff
         name: Apply Dutch tax and VAT
-      - entity: number.pylontech_h3x_predictive_dispatch_vat
+      - entity: number.home_energy_control_vat
         name: VAT
-      - entity: number.pylontech_h3x_predictive_dispatch_energy_tax_per_kwh
+      - entity: number.home_energy_control_energy_tax_per_kwh
         name: Energy tax excluding VAT
-      - entity: number.pylontech_h3x_predictive_dispatch_supplier_import_markup
+      - entity: number.home_energy_control_supplier_import_markup
         name: Supplier import markup
-      - entity: number.pylontech_h3x_predictive_dispatch_supplier_export_deduction
+      - entity: number.home_energy_control_supplier_export_deduction
         name: Supplier export deduction
   - type: grid
     column_span: 1
@@ -542,103 +542,103 @@ views:
       show_header_toggle: false
       entities:
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: input_status
         name: Shelly input status
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_net_power
+      - entity: sensor.home_energy_control_grid_net_power
         name: Signed grid power (+import / -export)
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_import_power
+      - entity: sensor.home_energy_control_grid_import_power
         name: Current grid import
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_import_15_minute_average
+      - entity: sensor.home_energy_control_grid_import_15_minute_average
         name: Time-weighted 15-minute average
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_import_trend
+      - entity: sensor.home_energy_control_grid_import_trend
         name: Import trend
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_charge_headroom
+      - entity: sensor.home_energy_control_grid_charge_headroom
         name: Available battery charge headroom
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: measurement_source
         name: Active Shelly measurement source
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+      - entity: sensor.home_energy_control_grid_diagnostics_status
         name: Recorder trend status
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: entity
         name: Selected Shelly entity
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: raw_state
         name: Raw Shelly state
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: raw_unit
         name: Raw Shelly unit
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: normalized_signed_power_w
         name: Normalized signed source power
         suffix: W
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: source_last_reported
         name: Source last reported
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: source_age_seconds
         name: Source report age
         suffix: s
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: autodetected_candidates
         name: Auto-detected Shelly candidates
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: candidate_states
         name: Candidate source states
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: samples
         name: Recorder samples in 15-minute window
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: span_minutes
         name: Recorder sample span
         suffix: min
-      - entity: select.pylontech_h3x_predictive_dispatch_grid_connection_rating
+      - entity: select.home_energy_control_grid_connection_rating
         name: Main grid connection rating
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_connection_capacity
+      - entity: sensor.home_energy_control_grid_connection_capacity
         name: Effective grid connection capacity
-      - entity: number.pylontech_h3x_predictive_dispatch_grid_import_limit
+      - entity: number.home_energy_control_grid_import_limit
         name: Custom connection limit (custom selection only)
-      - entity: number.pylontech_h3x_predictive_dispatch_grid_export_limit
+      - entity: number.home_energy_control_grid_export_limit
         name: Optional lower export cap (0 uses connection rating)
-      - entity: select.pylontech_h3x_predictive_dispatch_battery_circuit_rating
+      - entity: select.home_energy_control_battery_circuit_rating
         name: Dedicated battery circuit rating
-      - entity: sensor.pylontech_h3x_predictive_dispatch_battery_circuit_capacity
+      - entity: sensor.home_energy_control_battery_circuit_capacity
         name: Effective battery circuit capacity
-      - entity: number.pylontech_h3x_predictive_dispatch_battery_circuit_limit
+      - entity: number.home_energy_control_battery_circuit_limit
         name: Custom battery circuit limit (custom selection only)
     - type: entities
       title: Signed phase power
       entities:
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: phase_a_power_w
         name: L1 · W
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: phase_b_power_w
         name: L2 · W
       - type: attribute
-        entity: sensor.pylontech_h3x_predictive_dispatch_grid_diagnostics_status
+        entity: sensor.home_energy_control_grid_diagnostics_status
         attribute: phase_c_power_w
         name: L3 · W
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_grid_import_7d_average
+      entity: sensor.home_energy_control_grid_import_7d_average
       name: 7-day average import
       icon: mdi:chart-bell-curve
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_grid_import_week_over_week
+      entity: sensor.home_energy_control_grid_import_week_over_week
       name: Change from previous week
       icon: mdi:chart-line
     - type: statistics-graph
@@ -649,16 +649,16 @@ views:
       - mean
       - max
       entities:
-      - sensor.pylontech_h3x_predictive_dispatch_grid_import_power
+      - sensor.home_energy_control_grid_import_power
     - type: history-graph
       title: Grid power and headroom · last 48 hours
       hours_to_show: 48
       entities:
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_import_power
+      - entity: sensor.home_energy_control_grid_import_power
         name: Import
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_import_15_minute_average
+      - entity: sensor.home_energy_control_grid_import_15_minute_average
         name: 15-minute average
-      - entity: sensor.pylontech_h3x_predictive_dispatch_grid_charge_headroom
+      - entity: sensor.home_energy_control_grid_charge_headroom
         name: Charge headroom
   - type: grid
     column_span: 1
@@ -687,14 +687,14 @@ views:
     - type: conditional
       conditions:
       - condition: state
-        entity: select.pylontech_h3x_predictive_dispatch_ev_forecast_mode
+        entity: select.home_energy_control_ev_forecast_mode
         state: ocpp
       card:
         type: markdown
         entity_id:
-        - sensor.pylontech_h3x_predictive_dispatch_decision
+        - sensor.home_energy_control_decision
         content: |
-          {% set connectors = state_attr('sensor.pylontech_h3x_predictive_dispatch_decision', 'ocpp_connectors') or [] %}
+          {% set connectors = state_attr('sensor.home_energy_control_decision', 'ocpp_connectors') or [] %}
           {% for connector in connectors %}
           **{{ 'Primary' if loop.first else 'Visitor' }}** · {{ connector.status or 'Status unavailable' }}
           {% if connector.power_w is number %}· {{ (connector.power_w / 1000) | round(2) }} kW{% endif %}
@@ -703,19 +703,19 @@ views:
           Waiting for OCPP connector configuration.
           {% endfor %}
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_ev_discharge_status
+      entity: sensor.home_energy_control_ev_discharge_status
       name: EV discharge policy
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_battery_supported_load_power
+      entity: sensor.home_energy_control_battery_supported_load_power
       name: Battery-supported load
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_battery_system_capacity
+      entity: sensor.home_energy_control_battery_system_capacity
       name: Nominal capacity
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_battery_usable_capacity
+      entity: sensor.home_energy_control_battery_usable_capacity
       name: Usable capacity
     - type: tile
-      entity: sensor.pylontech_h3x_predictive_dispatch_periodic_full_charge_slot
+      entity: sensor.home_energy_control_periodic_full_charge_slot
       name: Periodic full charge
     - type: conditional
       conditions:

@@ -1,4 +1,4 @@
-"""Config flow for Pylontech H3X energy arbitrage."""
+"""Config flow for Home Energy Control."""
 
 from __future__ import annotations
 
@@ -153,8 +153,10 @@ from .meter import (
     entity_has_numeric_state,
 )
 
+LEGACY_DOMAIN = "h3x_predictive_dispatch"
 
-class H3XPredictiveDispatchConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+
+class HomeEnergyControlConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow."""
 
     VERSION = 7
@@ -164,6 +166,11 @@ class H3XPredictiveDispatchConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> config_entries.ConfigFlowResult:
         """Handle the initial setup step."""
         errors: dict[str, str] = {}
+
+        if self.hass.config_entries.async_entries(DOMAIN):
+            return self.async_abort(reason="already_configured")
+        if self.hass.config_entries.async_entries(LEGACY_DOMAIN):
+            return await self.async_step_import_legacy()
 
         if user_input is not None:
             user_input = _normalize_resolution(user_input)
@@ -184,16 +191,41 @@ class H3XPredictiveDispatchConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def async_step_import_legacy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Copy the disabled predecessor's settings through the setup flow."""
+        entries = self.hass.config_entries.async_entries(LEGACY_DOMAIN)
+        if len(entries) != 1:
+            return self.async_abort(reason="legacy_entry_ambiguous")
+        legacy = entries[0]
+        if legacy.disabled_by is None:
+            return self.async_abort(reason="legacy_entry_enabled")
+        if user_input is None:
+            return self.async_show_form(step_id="import_legacy")
+
+        await self.async_set_unique_id(DOMAIN)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=NAME,
+            data={
+                **legacy.data,
+                **legacy.options,
+                CONF_CONTROL_ENABLED: False,
+                CONF_EV_CONTROL_ENABLED: False,
+            },
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(
         config_entry: config_entries.ConfigEntry,
     ) -> config_entries.OptionsFlow:
         """Create the options flow."""
-        return H3XPredictiveDispatchOptionsFlow()
+        return HomeEnergyControlOptionsFlow()
 
 
-class H3XPredictiveDispatchOptionsFlow(config_entries.OptionsFlow):
+class HomeEnergyControlOptionsFlow(config_entries.OptionsFlow):
     """Handle options."""
 
     async def async_step_init(

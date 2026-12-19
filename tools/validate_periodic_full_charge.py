@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INTEGRATION = ROOT / "custom_components" / "h3x_predictive_dispatch"
+INTEGRATION = ROOT / "custom_components" / "home_energy_control"
 
 PERIODIC_KEYS = (
     "periodic_full_charge_enabled",

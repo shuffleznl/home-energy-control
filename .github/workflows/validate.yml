@@ -52,15 +52,15 @@ jobs:
         run: python tools/validate_control_entities.py
       - name: Validate solar self-consumption wiring
         run: python tools/validate_solar_self_consumption.py
-      - name: Simulate predictive dispatch
-        run: python tools/validate_predictive_dispatch.py
-      - name: Validate predictive dashboard namespace
-        run: python tools/validate_predictive_dashboard.py
+      - name: Simulate Home Energy Control dispatch
+        run: python tools/validate_home_energy_control.py
+      - name: Validate Home Energy Control dashboard
+        run: python tools/validate_home_energy_dashboard.py
       - name: Validate Shelly and SMA entity discovery
         run: python tools/validate_shelly_meter.py
       - name: Validate JSON
         run: |
           python -m json.tool hacs.json > /dev/null
-          python -m json.tool custom_components/h3x_predictive_dispatch/manifest.json > /dev/null
-          python -m json.tool custom_components/h3x_predictive_dispatch/strings.json > /dev/null
-          python -m json.tool custom_components/h3x_predictive_dispatch/translations/en.json > /dev/null
+          python -m json.tool custom_components/home_energy_control/manifest.json > /dev/null
+          python -m json.tool custom_components/home_energy_control/strings.json > /dev/null
+          python -m json.tool custom_components/home_energy_control/translations/en.json > /dev/null

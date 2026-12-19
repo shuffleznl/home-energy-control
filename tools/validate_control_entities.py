@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INTEGRATION = ROOT / "custom_components" / "h3x_predictive_dispatch"
+INTEGRATION = ROOT / "custom_components" / "home_energy_control"
 
 
 def read(path: Path) -> str:
@@ -67,7 +67,7 @@ def main() -> None:
             raise AssertionError(f"missing {filename}")
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
-    if "return H3XPredictiveDispatchOptionsFlow()" not in config_flow_source:
+    if "return HomeEnergyControlOptionsFlow()" not in config_flow_source:
         raise AssertionError("options flow must use Home Assistant-managed config_entry")
     if "self.config_entry = config_entry" in config_flow_source:
         raise AssertionError("options flow must not assign self.config_entry")
@@ -168,7 +168,7 @@ def main() -> None:
                 f"usable capacity for {modules} modules differs by {deviation:.2f}%"
             )
     release_version = json.loads(read(INTEGRATION / "manifest.json"))["version"]
-    if read(ROOT / "RELEASE_NOTES.md").splitlines()[0] != f"# Predictive Dispatch {release_version}":
+    if read(ROOT / "RELEASE_NOTES.md").splitlines()[0] != f"# Home Energy Control {release_version}":
         raise AssertionError("manifest version must match the release notes")
     if "CONF_CONTROL_ENABLED: False" not in const_source:
         raise AssertionError("standalone coexistence build must default control to off")

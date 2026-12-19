@@ -1,5 +1,5 @@
 {
-  "domain": "h3x_predictive_dispatch",
+  "domain": "home_energy_control",
   "name": "Home Energy Control",
   "after_dependencies": [
     "nordpool",
@@ -21,5 +21,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/shuffleznl/home-energy-control/issues",
   "requirements": [],
-  "version": "0.3.3"
+  "version": "0.4.0"
 }

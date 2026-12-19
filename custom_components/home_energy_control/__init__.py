@@ -1,4 +1,4 @@
-"""Pylontech H3X energy arbitrage integration."""
+"""Home Energy Control integration."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from .const import (
     PLATFORMS,
     RESOLUTIONS,
 )
-from .coordinator import H3XPredictiveDispatchCoordinator
+from .coordinator import HomeEnergyControlCoordinator
 from .electrical import infer_grid_connection_rating
 from .meter import (
     autodetect_shelly_total_active_power,
@@ -219,7 +219,7 @@ async def async_setup_entry(
             entry, options={**entry.options, **updates, "control_enabled": False}
         )
     entry.async_on_unload(entry.add_update_listener(async_options_updated))
-    coordinator = H3XPredictiveDispatchCoordinator(hass, entry)
+    coordinator = HomeEnergyControlCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator

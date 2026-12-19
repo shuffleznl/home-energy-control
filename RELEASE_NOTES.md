@@ -1,4 +1,13 @@
-# Predictive Dispatch 0.3.3
+# Home Energy Control 0.4.0
+
+- The Home Assistant domain, component directory and default optimization entity IDs now use `home_energy_control`. The packaged dashboard and its URL use `home-energy-control`.
+- The Webasto OCPP planner budgets charging energy by departure time, uses measured Shelly phase headroom, and takes earlier slots when their prices are close to the marginal tariff. Smart charging respects concurrent battery charging and pauses during battery discharge. The EV tab shows planned windows and projected shortfalls.
+- Heat pump demand has first claim on charging headroom. The optional weather-aware forecast adds metered heat pump demand once. Bind the native Pomp MP Local power sensor when available.
+- The redesigned dashboard has an overview for battery, EV, and heat pump activity plus dedicated Battery & prices, EV charging, Heat pump, and Settings views.
+
+Existing installations can copy their saved device bindings and settings through the new integration's setup flow. [Upgrade guide](docs/upgrade-v0.4.0.md).
+
+## Predictive Dispatch 0.3.3
 
 - Add a **Heat pump forecast** toggle and electrical input sensor configuration for metered heat pumps such as the DeWarmte PompMP.
 - Learn heat pump demand separately from aligned Recorder history and include it once in the whole-site forecast. Use recent operating data during commissioning and learn the weather response as the operating history grows.

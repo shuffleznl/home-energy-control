@@ -1,4 +1,4 @@
-"""Number controls for Pylontech H3X energy arbitrage."""
+"""Number controls for Home Energy Control."""
 
 from __future__ import annotations
 
@@ -48,33 +48,33 @@ from .const import (
     FORCE_H3_MAX_MODULES,
     FORCE_H3_MIN_MODULES,
 )
-from .coordinator import H3XPredictiveDispatchCoordinator
+from .coordinator import HomeEnergyControlCoordinator
 
 
 @dataclass(frozen=True, kw_only=True)
-class H3XPredictiveDispatchNumberDescription(NumberEntityDescription):
+class HomeEnergyControlNumberDescription(NumberEntityDescription):
     """Describe an arbitrage number control."""
 
     option_key: str
 
 
-NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
-    H3XPredictiveDispatchNumberDescription(
+NUMBERS: tuple[HomeEnergyControlNumberDescription, ...] = (
+    HomeEnergyControlNumberDescription(
         key="ev_target_energy", translation_key="ev_target_energy", name="EV energy target",
         icon="mdi:battery-charging", native_min_value=1, native_max_value=120,
         native_step=1, native_unit_of_measurement="kWh", option_key=CONF_EV_TARGET_ENERGY,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="ev_departure_hour", translation_key="ev_departure_hour", name="EV departure hour",
         icon="mdi:clock-outline", native_min_value=0, native_max_value=23,
         native_step=1, option_key=CONF_EV_DEPARTURE_HOUR,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="ev_max_current", translation_key="ev_max_current", name="EV maximum current",
         icon="mdi:current-ac", native_min_value=6, native_max_value=32,
         native_step=1, native_unit_of_measurement="A", option_key=CONF_EV_MAX_CURRENT,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="inverter_reference_full_scale",
         translation_key="inverter_reference_full_scale",
         name="Inverter reference full scale",
@@ -85,7 +85,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         option_key=CONF_INVERTER_FULL_SCALE_POWER_W,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="load_history_days",
         translation_key="load_history_days",
         name="Load history window",
@@ -96,7 +96,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.DAYS,
         option_key=CONF_LOAD_HISTORY_DAYS,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="solcast_update_interval",
         translation_key="solcast_update_interval",
         name="Solcast refresh interval",
@@ -107,7 +107,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.HOURS,
         option_key=CONF_SOLCAST_UPDATE_INTERVAL_HOURS,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="ev_charging_threshold",
         translation_key="ev_charging_threshold",
         name="EV detection threshold",
@@ -118,7 +118,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         option_key=CONF_EV_CHARGING_THRESHOLD_W,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="grid_import_limit",
         translation_key="grid_import_limit",
         name="Custom grid connection limit",
@@ -129,7 +129,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         option_key=CONF_GRID_IMPORT_LIMIT_W,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="battery_circuit_limit",
         translation_key="battery_circuit_limit",
         name="Custom battery circuit limit",
@@ -140,7 +140,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         option_key=CONF_BATTERY_CIRCUIT_LIMIT_W,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="grid_export_limit",
         translation_key="grid_export_limit",
         name="Optional grid export cap",
@@ -151,7 +151,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         option_key=CONF_GRID_EXPORT_LIMIT_W,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="forecast_risk_percentile",
         translation_key="forecast_risk_percentile",
         name="Forecast risk percentile",
@@ -162,7 +162,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         option_key=CONF_FORECAST_RISK_PERCENTILE,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="minimum_action_duration",
         translation_key="minimum_action_duration",
         name="Minimum action duration",
@@ -173,7 +173,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         option_key=CONF_MIN_ACTION_DURATION_MINUTES,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="action_start_cost",
         translation_key="action_start_cost",
         name="Action start penalty",
@@ -183,7 +183,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=0.005,
         option_key=CONF_ACTION_START_COST,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="direction_change_cost",
         translation_key="direction_change_cost",
         name="Direction change penalty",
@@ -193,7 +193,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=0.005,
         option_key=CONF_DIRECTION_CHANGE_COST,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="vat_percent",
         translation_key="vat_percent",
         name="VAT",
@@ -204,7 +204,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         option_key=CONF_VAT_PERCENT,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="energy_tax_per_kwh",
         translation_key="energy_tax_per_kwh",
         name="Energy tax per kWh",
@@ -214,7 +214,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=0.00001,
         option_key=CONF_ENERGY_TAX_PER_KWH,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="supplier_buy_markup",
         translation_key="supplier_buy_markup",
         name="Supplier import markup",
@@ -224,7 +224,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=0.0001,
         option_key=CONF_SUPPLIER_BUY_MARKUP,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="supplier_sell_markdown",
         translation_key="supplier_sell_markdown",
         name="Supplier export deduction",
@@ -234,7 +234,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=0.0001,
         option_key=CONF_SUPPLIER_SELL_MARKDOWN,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="battery_module_count",
         translation_key="battery_module_count",
         name="Battery module count",
@@ -244,7 +244,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=1.0,
         option_key=CONF_BATTERY_MODULE_COUNT,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="periodic_full_charge_interval_days",
         translation_key="periodic_full_charge_interval_days",
         name="Periodic full-charge interval",
@@ -255,7 +255,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.DAYS,
         option_key=CONF_PERIODIC_FULL_CHARGE_INTERVAL_DAYS,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="periodic_full_charge_target_soc",
         translation_key="periodic_full_charge_target_soc",
         name="Periodic full-charge target SOC",
@@ -266,7 +266,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         option_key=CONF_PERIODIC_FULL_CHARGE_TARGET_SOC,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="periodic_full_charge_threshold_soc",
         translation_key="periodic_full_charge_threshold_soc",
         name="Periodic full-charge threshold SOC",
@@ -277,7 +277,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         option_key=CONF_PERIODIC_FULL_CHARGE_THRESHOLD_SOC,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="discharge_spread_price_tolerance",
         translation_key="discharge_spread_price_tolerance",
         name="Discharge spread price tolerance",
@@ -288,7 +288,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         option_key=CONF_DISCHARGE_SPREAD_PRICE_TOLERANCE,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="discharge_spread_max_hours",
         translation_key="discharge_spread_max_hours",
         name="Discharge spread maximum window",
@@ -299,7 +299,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.HOURS,
         option_key=CONF_DISCHARGE_SPREAD_MAX_HOURS,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="max_charge_c_rate",
         translation_key="max_charge_c_rate",
         name="Maximum charge C-rate",
@@ -309,7 +309,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=0.01,
         option_key=CONF_MAX_CHARGE_C_RATE,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="max_discharge_c_rate",
         translation_key="max_discharge_c_rate",
         name="Maximum discharge C-rate",
@@ -319,7 +319,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=0.01,
         option_key=CONF_MAX_DISCHARGE_C_RATE,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="pv_panel_count",
         translation_key="pv_panel_count",
         name="PV panel count",
@@ -329,7 +329,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_step=1.0,
         option_key=CONF_PV_PANEL_COUNT,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="pv_panel_wp",
         translation_key="pv_panel_wp",
         name="PV panel Wp rating",
@@ -340,7 +340,7 @@ NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
         option_key=CONF_PV_PANEL_WP,
     ),
-    H3XPredictiveDispatchNumberDescription(
+    HomeEnergyControlNumberDescription(
         key="pv_inverter_limit",
         translation_key="pv_inverter_limit",
         name="PV inverter limit",
@@ -360,25 +360,25 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up number controls from a config entry."""
-    coordinator: H3XPredictiveDispatchCoordinator = entry.runtime_data
+    coordinator: HomeEnergyControlCoordinator = entry.runtime_data
     async_add_entities(
-        H3XPredictiveDispatchNumber(coordinator, entry, description)
+        HomeEnergyControlNumber(coordinator, entry, description)
         for description in NUMBERS
     )
 
 
-class H3XPredictiveDispatchNumber(CoordinatorEntity[H3XPredictiveDispatchCoordinator], NumberEntity):
+class HomeEnergyControlNumber(CoordinatorEntity[HomeEnergyControlCoordinator], NumberEntity):
     """A runtime number control for the arbitrage optimizer."""
 
-    entity_description: H3XPredictiveDispatchNumberDescription
+    entity_description: HomeEnergyControlNumberDescription
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(
         self,
-        coordinator: H3XPredictiveDispatchCoordinator,
+        coordinator: HomeEnergyControlCoordinator,
         entry: ConfigEntry,
-        description: H3XPredictiveDispatchNumberDescription,
+        description: HomeEnergyControlNumberDescription,
     ) -> None:
         """Initialize the number control."""
         super().__init__(coordinator)

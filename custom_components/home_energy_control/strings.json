@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Home Energy Control",
-        "description": "Configure Nord Pool price ingestion, H3X Modbus control entities, battery economics, and grid limits.",
+        "description": "Connect Nord Pool prices, Pylontech battery control, Shelly grid measurements, and optional EV and heat pump inputs.",
         "data": {
           "nordpool_config_entry": "Nord Pool config entry ID",
           "area": "Nord Pool area",
@@ -108,7 +108,16 @@
           "min_charge_temperature_c": "Minimum BMS temperature for charging C",
           "max_bms_temperature_c": "Maximum BMS temperature for charge/discharge C"
         }
+      },
+      "import_legacy": {
+        "title": "Import previous settings",
+        "description": "Copy settings and entity bindings from the disabled previous integration. Automatic battery and EV control start switched off."
       }
+    },
+    "abort": {
+      "already_configured": "Home Energy Control is already configured.",
+      "legacy_entry_enabled": "Disable the previous integration in Devices & services before importing its settings.",
+      "legacy_entry_ambiguous": "The setup flow needs exactly one previous integration entry to import settings."
     },
     "error": {
       "invalid_entity_domain": "Enter a Home Assistant entity ID with the expected domain.",

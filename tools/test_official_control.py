@@ -10,12 +10,60 @@ from unittest.mock import AsyncMock, Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 package = ModuleType("official_dispatch_test")
-package.__path__ = [str(ROOT / "custom_components/h3x_predictive_dispatch")]
+package.__path__ = [str(ROOT / "custom_components/home_energy_control")]
 sys.modules[package.__name__] = package
 module = importlib.import_module(package.__name__ + ".coordinator")
 integration_setup = importlib.import_module(package.__name__ + ".__init__")
 config_flow = importlib.import_module(package.__name__ + ".config_flow")
 ev_control = importlib.import_module(package.__name__ + ".ev_control")
+
+
+class NamespaceUpgradeTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.legacy = SimpleNamespace(
+            data={
+                "heat_pump_power_entity": "sensor.pomp_mp_electrical_input",
+                "control_enabled": True,
+                "ev_control_enabled": True,
+                "ev_max_current_a": 32,
+            },
+            options={
+                "solar_input_enabled": False,
+                "ev_max_current_a": 16,
+                "ocpp_primary_status": "sensor.webasto_status_connector",
+            },
+            disabled_by="user",
+        )
+        self.flow = config_flow.HomeEnergyControlConfigFlow()
+        self.flow.hass = SimpleNamespace(config_entries=SimpleNamespace(
+            async_entries=lambda domain: (
+                [self.legacy] if domain == config_flow.LEGACY_DOMAIN else []
+            ),
+        ))
+        self.flow.context = {"source": "user"}
+
+    async def test_import_needs_confirmation_and_keeps_native_bindings(self):
+        form = await self.flow.async_step_user()
+        self.assertEqual(form["step_id"], "import_legacy")
+        # The flow manager normally records and checks the new unique ID.
+        with patch.object(self.flow, "async_set_unique_id", AsyncMock()) as unique_id:
+            result = await self.flow.async_step_import_legacy({})
+        unique_id.assert_awaited_once_with("home_energy_control")
+        self.assertEqual(result["title"], "Home Energy Control")
+        self.assertEqual(result["data"], {
+            "control_enabled": False,
+            "ev_control_enabled": False,
+            "solar_input_enabled": False,
+            "ev_max_current_a": 16,
+            "heat_pump_power_entity": "sensor.pomp_mp_electrical_input",
+            "ocpp_primary_status": "sensor.webasto_status_connector",
+        })
+        self.assertTrue(self.legacy.data["control_enabled"])
+
+    async def test_import_requires_predecessor_to_stay_disabled(self):
+        self.legacy.disabled_by = None
+        result = await self.flow.async_step_import_legacy({})
+        self.assertEqual(result["reason"], "legacy_entry_enabled")
 
 
 class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
@@ -140,7 +188,7 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
                 assert self.states["select.device"].state == "user"
                 self.states["number.reference"].state = str(data["value"])
 
-        self.coordinator = object.__new__(module.H3XPredictiveDispatchCoordinator)
+        self.coordinator = object.__new__(module.HomeEnergyControlCoordinator)
         self.coordinator.hass = SimpleNamespace(
             states=SimpleNamespace(get=self.states.get),
             services=SimpleNamespace(async_call=call),
@@ -563,7 +611,7 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
             patch.object(integration_setup.er, "async_get", return_value=registry),
             patch.object(
                 integration_setup,
-                "H3XPredictiveDispatchCoordinator",
+                "HomeEnergyControlCoordinator",
                 return_value=coordinator,
             ),
         ):

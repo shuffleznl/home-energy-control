@@ -1,4 +1,4 @@
-"""Switch controls for Pylontech H3X energy arbitrage."""
+"""Switch controls for Home Energy Control."""
 
 from __future__ import annotations
 
@@ -23,60 +23,60 @@ from .const import (
     DOMAIN,
     NAME,
 )
-from .coordinator import H3XPredictiveDispatchCoordinator
+from .coordinator import HomeEnergyControlCoordinator
 
 
 @dataclass(frozen=True, kw_only=True)
-class H3XPredictiveDispatchSwitchDescription(SwitchEntityDescription):
+class HomeEnergyControlSwitchDescription(SwitchEntityDescription):
     """Describe an arbitrage switch control."""
 
     option_key: str
 
 
-SWITCHES: tuple[H3XPredictiveDispatchSwitchDescription, ...] = (
-    H3XPredictiveDispatchSwitchDescription(
+SWITCHES: tuple[HomeEnergyControlSwitchDescription, ...] = (
+    HomeEnergyControlSwitchDescription(
         key="control_enabled",
         translation_key="control_enabled",
         name="Automatic control",
         icon="mdi:auto-mode",
         option_key=CONF_CONTROL_ENABLED,
     ),
-    H3XPredictiveDispatchSwitchDescription(
+    HomeEnergyControlSwitchDescription(
         key="dutch_tariff_enabled",
         translation_key="dutch_tariff_enabled",
         name="Dutch retail tariff",
         icon="mdi:currency-eur",
         option_key=CONF_DUTCH_TARIFF_ENABLED,
     ),
-    H3XPredictiveDispatchSwitchDescription(
+    HomeEnergyControlSwitchDescription(
         key="periodic_full_charge_enabled",
         translation_key="periodic_full_charge_enabled",
         name="Periodic full charge",
         icon="mdi:battery-sync",
         option_key=CONF_PERIODIC_FULL_CHARGE_ENABLED,
     ),
-    H3XPredictiveDispatchSwitchDescription(
+    HomeEnergyControlSwitchDescription(
         key="ev_discharge_block",
         translation_key="ev_discharge_block",
         name="Block battery discharge while EV charging",
         icon="mdi:battery-lock",
         option_key=CONF_BLOCK_DISCHARGE_WHILE_EV_CHARGING,
     ),
-    H3XPredictiveDispatchSwitchDescription(
+    HomeEnergyControlSwitchDescription(
         key="solar_input_enabled",
         translation_key="solar_input_enabled",
         name="Solar input",
         icon="mdi:solar-power",
         option_key=CONF_SOLAR_INPUT_ENABLED,
     ),
-    H3XPredictiveDispatchSwitchDescription(
+    HomeEnergyControlSwitchDescription(
         key="heat_pump_forecast_enabled",
         translation_key="heat_pump_forecast_enabled",
         name="Heat pump forecast",
         icon="mdi:heat-pump",
         option_key=CONF_HEAT_PUMP_FORECAST_ENABLED,
     ),
-    H3XPredictiveDispatchSwitchDescription(
+    HomeEnergyControlSwitchDescription(
         key="ev_control_enabled",
         translation_key="ev_control_enabled",
         name="Smart EV charging",
@@ -92,25 +92,25 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up switch controls from a config entry."""
-    coordinator: H3XPredictiveDispatchCoordinator = entry.runtime_data
+    coordinator: HomeEnergyControlCoordinator = entry.runtime_data
     async_add_entities(
-        H3XPredictiveDispatchSwitch(coordinator, entry, description)
+        HomeEnergyControlSwitch(coordinator, entry, description)
         for description in SWITCHES
     )
 
 
-class H3XPredictiveDispatchSwitch(CoordinatorEntity[H3XPredictiveDispatchCoordinator], SwitchEntity):
+class HomeEnergyControlSwitch(CoordinatorEntity[HomeEnergyControlCoordinator], SwitchEntity):
     """A runtime switch control for the arbitrage optimizer."""
 
-    entity_description: H3XPredictiveDispatchSwitchDescription
+    entity_description: HomeEnergyControlSwitchDescription
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(
         self,
-        coordinator: H3XPredictiveDispatchCoordinator,
+        coordinator: HomeEnergyControlCoordinator,
         entry: ConfigEntry,
-        description: H3XPredictiveDispatchSwitchDescription,
+        description: HomeEnergyControlSwitchDescription,
     ) -> None:
         """Initialize the switch control."""
         super().__init__(coordinator)

@@ -39,7 +39,7 @@ def official_controls():
                 ("sensor.fh3x15khy3peu_bms_module_count", "Installed module count"),
                 ("sensor.fh3x15khy3peu_battery_capacity", "Nominal system capacity"),
                 (
-                    "number.pylontech_h3x_predictive_dispatch_inverter_reference_full_scale",
+                    "number.home_energy_control_inverter_reference_full_scale",
                     "Inverter 100% reference rating (W)",
                 ),
             )
@@ -69,7 +69,7 @@ def migrate(value):
 
 
 def main():
-    source = ROOT / "dashboards/h3x-predictive-dispatch.yaml"
+    source = ROOT / "dashboards/home-energy-control.yaml"
     dashboard = yaml.safe_load(source.read_text(encoding="utf-8"))
     cards = dashboard["views"][0]["sections"][0]["cards"]
     cards[:] = [
@@ -88,7 +88,7 @@ def main():
     for path in (
         source,
         ROOT
-        / "custom_components/h3x_predictive_dispatch/dashboards/h3x-predictive-dispatch.yaml",
+        / "custom_components/home_energy_control/dashboards/home-energy-control.yaml",
     ):
         path.write_text(content, encoding="utf-8")
 

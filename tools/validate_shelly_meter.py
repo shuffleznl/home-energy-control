@@ -11,7 +11,7 @@ from types import ModuleType, SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = (
-    ROOT / "custom_components" / "h3x_predictive_dispatch" / "meter.py"
+    ROOT / "custom_components" / "home_energy_control" / "meter.py"
 )
 
 

@@ -10,8 +10,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INTEGRATION = ROOT / "custom_components" / "h3x_predictive_dispatch"
-PACKAGE = "h3x_predictive_dispatch_validation"
+INTEGRATION = ROOT / "custom_components" / "home_energy_control"
+PACKAGE = "home_energy_control_validation"
 package = types.ModuleType(PACKAGE)
 package.__path__ = [str(INTEGRATION)]  # type: ignore[attr-defined]
 sys.modules[PACKAGE] = package
@@ -447,7 +447,7 @@ def main() -> None:
     validate_low_solar_grid_charge()
     validate_partial_first_slot()
     validate_time_weighted_grid_average()
-    print("predictive dispatch simulations passed")
+    print("Home Energy Control dispatch simulations passed")
 
 
 if __name__ == "__main__":
