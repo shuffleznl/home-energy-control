@@ -8,7 +8,7 @@ from .electrical import (
 )
 
 DOMAIN = "h3x_predictive_dispatch"
-NAME = "Pylontech H3X Predictive Dispatch"
+NAME = "Home Energy Control"
 NORDPOOL_DOMAIN = "nordpool"
 PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 
@@ -67,6 +67,61 @@ DASHBOARD_ENTITY_OBJECT_IDS = {
     "switch.heat_pump_forecast_enabled": (
         "pylontech_h3x_predictive_dispatch_heat_pump_forecast"
     ),
+    "switch.ev_control_enabled": "pylontech_h3x_predictive_dispatch_smart_ev_charging",
+    "number.ev_target_energy": "pylontech_h3x_predictive_dispatch_ev_target_energy",
+    "number.ev_departure_hour": "pylontech_h3x_predictive_dispatch_ev_departure_hour",
+    "number.ev_max_current": "pylontech_h3x_predictive_dispatch_ev_max_current",
+    "sensor.ev_charge_plan": "pylontech_h3x_predictive_dispatch_ev_charge_plan",
+    "sensor.managed_ev_power": "pylontech_h3x_predictive_dispatch_managed_ev_power",
+    "sensor.ev_applied_current": "pylontech_h3x_predictive_dispatch_ev_applied_current",
+    "number.energy_tax_per_kwh": "pylontech_h3x_predictive_dispatch_energy_tax_per_kwh",
+    "number.ev_charging_threshold": "pylontech_h3x_predictive_dispatch_ev_detection_threshold",
+    "number.forecast_risk_percentile": "pylontech_h3x_predictive_dispatch_forecast_risk_percentile",
+    "number.minimum_action_duration": "pylontech_h3x_predictive_dispatch_minimum_action_duration",
+    "number.pv_inverter_limit": "pylontech_h3x_predictive_dispatch_pv_inverter_limit",
+    "number.pv_panel_count": "pylontech_h3x_predictive_dispatch_pv_panel_count",
+    "number.pv_panel_wp": "pylontech_h3x_predictive_dispatch_pv_panel_wp_rating",
+    "number.solcast_update_interval": "pylontech_h3x_predictive_dispatch_solcast_refresh_interval",
+    "number.supplier_buy_markup": "pylontech_h3x_predictive_dispatch_supplier_import_markup",
+    "number.supplier_sell_markdown": "pylontech_h3x_predictive_dispatch_supplier_export_deduction",
+    "number.vat_percent": "pylontech_h3x_predictive_dispatch_vat",
+    "select.discharge_power_mode": "pylontech_h3x_predictive_dispatch_discharge_power_mode",
+    "select.ev_forecast_mode": "pylontech_h3x_predictive_dispatch_ev_forecast_mode",
+    "select.load_forecast_mode": "pylontech_h3x_predictive_dispatch_load_forecast_mode",
+    "select.pv_orientation": "pylontech_h3x_predictive_dispatch_pv_orientation",
+    "select.solar_forecast_source": "pylontech_h3x_predictive_dispatch_solar_forecast_source",
+    "select.strategy_profile": "pylontech_h3x_predictive_dispatch_strategy_profile",
+    "select.terminal_soc_mode": "pylontech_h3x_predictive_dispatch_end_of_horizon_soc",
+    "sensor.baseline_grid_cost": "pylontech_h3x_predictive_dispatch_baseline_grid_cost",
+    "sensor.battery_system_capacity": "pylontech_h3x_predictive_dispatch_battery_system_capacity",
+    "sensor.battery_usable_capacity": "pylontech_h3x_predictive_dispatch_battery_usable_capacity",
+    "sensor.current_price": "pylontech_h3x_predictive_dispatch_current_price",
+    "sensor.decision": "pylontech_h3x_predictive_dispatch_decision",
+    "sensor.equivalent_full_cycles": "pylontech_h3x_predictive_dispatch_planned_equivalent_full_cycles",
+    "sensor.estimated_savings_today": "pylontech_h3x_predictive_dispatch_estimated_savings_today",
+    "sensor.forecast_load_energy": "pylontech_h3x_predictive_dispatch_forecast_load_energy",
+    "sensor.forecast_solar_energy": "pylontech_h3x_predictive_dispatch_forecast_solar_energy",
+    "sensor.grid_charge_headroom": "pylontech_h3x_predictive_dispatch_grid_charge_headroom",
+    "sensor.grid_import_average_power": "pylontech_h3x_predictive_dispatch_grid_import_15_minute_average",
+    "sensor.grid_import_power": "pylontech_h3x_predictive_dispatch_grid_import_power",
+    "sensor.grid_import_trend": "pylontech_h3x_predictive_dispatch_grid_import_trend",
+    "sensor.grid_net_power": "pylontech_h3x_predictive_dispatch_grid_net_power",
+    "sensor.home_load_power": "pylontech_h3x_predictive_dispatch_home_load_power",
+    "sensor.modeled_cycle_cost": "pylontech_h3x_predictive_dispatch_modeled_cycle_cost",
+    "sensor.next_charge_slot": "pylontech_h3x_predictive_dispatch_next_charge_slot",
+    "sensor.next_discharge_slot": "pylontech_h3x_predictive_dispatch_next_discharge_slot",
+    "sensor.optimized_grid_cost": "pylontech_h3x_predictive_dispatch_optimized_grid_cost",
+    "sensor.periodic_full_charge_slot": "pylontech_h3x_predictive_dispatch_periodic_full_charge_slot",
+    "sensor.planned_battery_export_energy": "pylontech_h3x_predictive_dispatch_planned_battery_export_energy",
+    "sensor.planned_grid_charge_energy": "pylontech_h3x_predictive_dispatch_planned_grid_charge_energy",
+    "sensor.planned_self_consumption_energy": "pylontech_h3x_predictive_dispatch_planned_self_consumption_energy",
+    "sensor.planned_solar_charge_energy": "pylontech_h3x_predictive_dispatch_planned_solar_charge_energy",
+    "sensor.price_plan": "pylontech_h3x_predictive_dispatch_price_plan",
+    "sensor.solar_power": "pylontech_h3x_predictive_dispatch_solar_power",
+    "sensor.target_power": "pylontech_h3x_predictive_dispatch_target_power",
+    "switch.control_enabled": "pylontech_h3x_predictive_dispatch_automatic_control",
+    "switch.dutch_tariff_enabled": "pylontech_h3x_predictive_dispatch_dutch_retail_tariff",
+    "switch.periodic_full_charge_enabled": "pylontech_h3x_predictive_dispatch_periodic_full_charge",
 }
 
 CONF_NORDPOOL_CONFIG_ENTRY = "nordpool_config_entry"
@@ -79,7 +134,13 @@ CONF_LOAD_FORECAST_MODE = "load_forecast_mode"
 CONF_LOAD_HISTORY_DAYS = "load_history_days"
 CONF_HEAT_PUMP_FORECAST_ENABLED = "heat_pump_forecast_enabled"
 CONF_HEAT_PUMP_POWER_ENTITY = "heat_pump_power_entity"
+CONF_HEAT_PUMP_PRIORITY_POWER_W = "heat_pump_priority_power_w"
 CONF_EV_FORECAST_MODE = "ev_forecast_mode"
+CONF_EV_CONTROL_DEVICE = "ev_control_device"
+CONF_EV_CONTROL_ENABLED = "ev_control_enabled"
+CONF_EV_TARGET_ENERGY = "ev_target_energy_kwh"
+CONF_EV_DEPARTURE_HOUR = "ev_departure_hour"
+CONF_EV_MAX_CURRENT = "ev_max_current_a"
 CONF_EV_POWER_ENTITY = "ev_power_entity"
 CONF_OCPP_PRIMARY_POWER = "ocpp_primary_power"
 CONF_OCPP_PRIMARY_STATUS = "ocpp_primary_status"
@@ -220,7 +281,13 @@ DEFAULTS = {
     CONF_LOAD_HISTORY_DAYS: 28.0,
     CONF_HEAT_PUMP_FORECAST_ENABLED: False,
     CONF_HEAT_PUMP_POWER_ENTITY: "",
+    CONF_HEAT_PUMP_PRIORITY_POWER_W: 0.0,
     CONF_EV_FORECAST_MODE: DEFAULT_EV_FORECAST_MODE,
+    CONF_EV_CONTROL_DEVICE: "",
+    CONF_EV_CONTROL_ENABLED: False,
+    CONF_EV_TARGET_ENERGY: 20.0,
+    CONF_EV_DEPARTURE_HOUR: 7.0,
+    CONF_EV_MAX_CURRENT: 32.0,
     CONF_EV_POWER_ENTITY: "",
     CONF_OCPP_PRIMARY_POWER: "",
     CONF_OCPP_PRIMARY_STATUS: "",

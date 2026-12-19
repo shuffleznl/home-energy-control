@@ -153,9 +153,9 @@ def main() -> None:
 
     validate_optional_translator(dashboard)
     assert [view["title"] for view in dashboard["views"]] == [
-        "Overview", "Forecast", "Controls & diagnostics",
+        "Overview", "Battery & prices", "EV charging", "Heat pump", "Settings",
     ]
-    assert dashboard["title"] == DEVICE_NAME
+    assert dashboard["title"] == "Home Energy Control"
     required = (
         "type: energy-distribution",
         "type: history-graph",

@@ -1,6 +1,6 @@
-# Pylontech H3X Predictive Dispatch dashboard
+# Home Energy Control dashboard
 
-The dashboard uses Home Assistant's native cards. **Overview** shows live site power and measured battery response. **Forecast** shows the next 16 price intervals and modeled costs and battery use. **Controls & diagnostics** includes Shelly phase readings, configuration, OCPP and Pylontech device links, and the optional H3X Modbus Translator panel.
+**Overview** shows live site power, battery dispatch, EV charging and heat pump demand. **Battery & prices** shows the rolling tariff and battery plan. **EV charging** shows the charging budget, departure hour, Webasto current limit, and selected tariff windows. **Heat pump** shows electrical input, training history, and forecast demand. **Settings** includes Shelly phase readings and site configuration.
 
 Add this configuration to `configuration.yaml`, merging it into any existing `lovelace` configuration.
 
@@ -9,7 +9,7 @@ lovelace:
   dashboards:
     h3x-predictive-dispatch:
       mode: yaml
-      title: Pylontech H3X Predictive Dispatch
+      title: Home Energy Control
       icon: mdi:home-battery
       show_in_sidebar: true
       filename: custom_components/h3x_predictive_dispatch/dashboards/h3x-predictive-dispatch.yaml

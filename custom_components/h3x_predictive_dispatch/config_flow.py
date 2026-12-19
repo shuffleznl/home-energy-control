@@ -48,11 +48,17 @@ from .const import (
     CONF_ENABLE_PEAK_POWER,
     CONF_ENERGY_TAX_PER_KWH,
     CONF_EV_CHARGING_THRESHOLD_W,
+    CONF_EV_CONTROL_DEVICE,
+    CONF_EV_CONTROL_ENABLED,
+    CONF_EV_DEPARTURE_HOUR,
     CONF_EV_FORECAST_MODE,
+    CONF_EV_MAX_CURRENT,
     CONF_EV_POWER_ENTITY,
+    CONF_EV_TARGET_ENERGY,
     CONF_HEATING_SENSITIVITY,
     CONF_HEAT_PUMP_FORECAST_ENABLED,
     CONF_HEAT_PUMP_POWER_ENTITY,
+    CONF_HEAT_PUMP_PRIORITY_POWER_W,
     CONF_LOAD_CALENDAR,
     CONF_OCPP_PRIMARY_POWER,
     CONF_OCPP_PRIMARY_STATUS,
@@ -254,6 +260,9 @@ def _schema(
             vol.Optional(
                 CONF_HEAT_PUMP_POWER_ENTITY, default=data[CONF_HEAT_PUMP_POWER_ENTITY]
             ): EntitySelector(EntitySelectorConfig(domain="sensor", device_class="power")),
+            vol.Optional(
+                CONF_HEAT_PUMP_PRIORITY_POWER_W, default=data[CONF_HEAT_PUMP_PRIORITY_POWER_W]
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=20000)),
             **{
                 vol.Optional(key, default=data[key]): str
                 for key in (
@@ -272,6 +281,17 @@ def _schema(
             vol.Optional(
                 CONF_EV_FORECAST_MODE, default=data[CONF_EV_FORECAST_MODE]
             ): vol.In(EV_FORECAST_MODES),
+            vol.Optional(CONF_EV_CONTROL_DEVICE, default=data[CONF_EV_CONTROL_DEVICE]): str,
+            vol.Optional(CONF_EV_CONTROL_ENABLED, default=data[CONF_EV_CONTROL_ENABLED]): bool,
+            vol.Optional(CONF_EV_TARGET_ENERGY, default=data[CONF_EV_TARGET_ENERGY]): vol.All(
+                vol.Coerce(float), vol.Range(min=1, max=120)
+            ),
+            vol.Optional(CONF_EV_DEPARTURE_HOUR, default=data[CONF_EV_DEPARTURE_HOUR]): vol.All(
+                vol.Coerce(int), vol.Range(min=0, max=23)
+            ),
+            vol.Optional(CONF_EV_MAX_CURRENT, default=data[CONF_EV_MAX_CURRENT]): vol.All(
+                vol.Coerce(int), vol.Range(min=6, max=32)
+            ),
             vol.Optional(
                 CONF_EV_POWER_ENTITY, default=data[CONF_EV_POWER_ENTITY]
             ): EntitySelector(

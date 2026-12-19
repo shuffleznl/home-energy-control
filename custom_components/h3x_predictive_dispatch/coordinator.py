@@ -51,11 +51,16 @@ from .const import (
     CONF_ENABLE_PEAK_POWER,
     CONF_ENERGY_TAX_PER_KWH,
     CONF_EV_CHARGING_THRESHOLD_W,
+    CONF_EV_CONTROL_ENABLED,
+    CONF_EV_DEPARTURE_HOUR,
     CONF_EV_FORECAST_MODE,
+    CONF_EV_MAX_CURRENT,
     CONF_EV_POWER_ENTITY,
+    CONF_EV_TARGET_ENERGY,
     CONF_HEATING_SENSITIVITY,
     CONF_HEAT_PUMP_FORECAST_ENABLED,
     CONF_HEAT_PUMP_POWER_ENTITY,
+    CONF_HEAT_PUMP_PRIORITY_POWER_W,
     CONF_LOAD_CALENDAR,
     CONF_OUTDOOR_TEMPERATURE_ENTITY,
     CONF_WEATHER_ENTITY,
@@ -82,6 +87,8 @@ from .const import (
     CONF_MIN_PROFIT_MARGIN,
     CONF_MIN_SOC,
     CONF_NORDPOOL_CONFIG_ENTRY,
+    CONF_OCPP_PRIMARY_POWER,
+    CONF_OCPP_PRIMARY_STATUS,
     CONF_PEAK_EXTRA_MARGIN,
     CONF_PEAK_POWER_W,
     CONF_PERIODIC_FULL_CHARGE_ENABLED,
@@ -115,6 +122,7 @@ from .const import (
     CONF_UPDATE_INTERVAL_MINUTES,
     CONF_USER_EMS_MODE,
     CONF_VAT_PERCENT,
+    DASHBOARD_ENTITY_OBJECT_IDS,
     DEFAULT_RESOLUTION,
     DEFAULTS,
     DOMAIN,
@@ -133,6 +141,7 @@ from .const import (
     STRATEGY_PROFILE_SETTINGS,
 )
 from .electrical import effective_rating_limit_w
+from .ev_control import EvChargeController
 from .forecast import (
     ForecastBand,
     HeatPumpForecast,
@@ -369,6 +378,7 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._solcast_fetched_at: datetime | None = None
         self._solcast_last_attempt_at: datetime | None = None
         self._solcast_error: str | None = None
+        self.ev_control = EvChargeController(self)
 
     def _option(self, key: str) -> Any:
         """Return an option value with a default fallback."""
@@ -391,6 +401,10 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             CONF_INVERTER_FULL_SCALE_POWER_W,
             CONF_HEAT_PUMP_FORECAST_ENABLED,
             CONF_SOLAR_INPUT_ENABLED,
+            CONF_EV_CONTROL_ENABLED,
+            CONF_EV_DEPARTURE_HOUR,
+            CONF_EV_MAX_CURRENT,
+            CONF_EV_TARGET_ENERGY,
         }:
             options[CONF_STRATEGY_PROFILE] = "custom"
         self.hass.config_entries.async_update_entry(self.entry, options=options)
@@ -485,6 +499,7 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
 
         self._finalize_decision_diagnostics(decision)
+        decision.attributes["ev_control"] = self.ev_control.data
         self._update_battery_capacity_issue(decision)
 
         if bool(self._option(CONF_CONTROL_ENABLED)):
@@ -496,7 +511,7 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_shutdown(self) -> None:
         """Shut down coordinator resources."""
-        return
+        self.ev_control.stop()
 
     async def _async_refresh_history(self) -> None:
         """Refresh Recorder training data at most once per hour."""
@@ -511,6 +526,13 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if ev_mode == "ocpp"
             else (str(self._option(CONF_EV_POWER_ENTITY)).strip(),) if ev_mode == "sensor" else ()
         )
+        if ev_mode == "ocpp" and self._option(CONF_EV_CONTROL_ENABLED):
+            primary_power = str(self._option(CONF_OCPP_PRIMARY_POWER)).strip()
+            if primary_power in ev_entities and self._power_state_w(primary_power) is None:
+                managed_power = "sensor." + DASHBOARD_ENTITY_OBJECT_IDS["sensor.managed_ev_power"]
+                ev_entities = tuple(
+                    managed_power if entity == primary_power else entity for entity in ev_entities
+                )
         load_entity = self._standalone_load_entity(grid_entities)
         battery = str(self._option(CONF_BATTERY_POWER_ENTITY)).strip()
         _, pv, _ = self._solar_power_measurement(for_history=True)
@@ -2121,6 +2143,11 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         unknown = not connectors
         for power_entity, status_entity in connectors:
             power, status = self._ocpp_connector_state(power_entity, status_entity)
+            managed = getattr(self, "ev_control", None)
+            if managed and status_entity and status_entity == self._option(CONF_OCPP_PRIMARY_STATUS):
+                measured = managed.measured_power(status)
+                if measured is not None:
+                    power = measured
             charging |= status == "charging"
             if power is not None:
                 powers.append(power)
@@ -2450,6 +2477,20 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return str(self._option(CONF_HEAT_PUMP_POWER_ENTITY)).strip()
         return ""
 
+    def _heat_pump_priority_reserve_w(self) -> float:
+        """Reserve room for pump demand above its measured contribution."""
+        rated = float(self._option(CONF_HEAT_PUMP_PRIORITY_POWER_W))
+        if rated <= 0:
+            return 0.0
+        entity_id = str(self._option(CONF_HEAT_PUMP_POWER_ENTITY)).strip()
+        state = self.hass.states.get(entity_id)
+        measured = (
+            self._positive_power_state_w(entity_id)
+            if state is not None and dt_util.utcnow() - state.last_reported < timedelta(minutes=3)
+            else None
+        )
+        return max(rated - (measured or 0), 0)
+
     @staticmethod
     def _solar_forecast_bands(
         forecast_w: list[float],
@@ -2620,6 +2661,9 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return Decision(action="idle", reason=result.reason)
 
         plan = [row.as_dict() for row in result.schedule]
+        if load_forecast.heat_pump:
+            for row, pump in zip(plan, load_forecast.heat_pump.bands):
+                row["heat_pump_w"] = round(pump.p50_w, 1)
         first = result.schedule[0]
         first_row = plan[0]
         action = first.action
@@ -3035,7 +3079,8 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return 0.0
         baseline = [value + battery_w / 3 for value in values]
         if action == "charge":
-            return max((cap_w - max(baseline)) * 3, 0.0)
+            reserve = self._heat_pump_priority_reserve_w()
+            return max((cap_w - max(baseline) - reserve) * 3, 0.0)
         return max((cap_w + min(baseline)) * 3, 0.0)
 
     def _grid_charge_headroom_w(
@@ -3221,6 +3266,9 @@ class H3XPredictiveDispatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         try:
             self._stabilize_runtime_action(decision)
+            ev_control = getattr(self, "ev_control", None)
+            if decision.action == "discharge" and ev_control and ev_control.battery_interlock_active():
+                self._idle_from(decision, "Waiting for Webasto current to stop before battery discharge")
             if decision.action in {"charge", "discharge"} and (
                 decision.attributes.get("runtime_hysteresis_applied")
                 or "grid_import_measurement_source" in decision.attributes

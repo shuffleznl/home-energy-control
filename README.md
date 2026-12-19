@@ -1,13 +1,13 @@
-# Pylontech H3X Predictive Dispatch
+# Home Energy Control
 
 Predictive Dispatch plans charge and discharge for a Pylontech Force H3X using Nord Pool prices, Shelly Pro 3EM grid readings, solar generation, weather, and demand history. The official Pylontech Force H3X integration supplies telemetry and applies battery commands. Automatic control is off on a new installation.
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
 
-[![Open Pylontech H3X Predictive Dispatch in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=shuffleznl&repository=h3x-predictive-dispatch&category=integration)
+[![Open Home Energy Control in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=shuffleznl&repository=home-energy-control&category=integration)
 
-On Home Assistant 2026.11 and later, open **Settings → Marketplace** and add `shuffleznl/h3x-predictive-dispatch` as a custom integration repository. On older supported versions, add the same repository in HACS. Home Assistant uses the integration's packaged dashboard as a YAML source if you configure it to do so. [Install the dashboard](dashboards/README.md).
+On Home Assistant 2026.11 and later, open **Settings → Marketplace** and add `shuffleznl/home-energy-control` as a custom integration repository. On older supported versions, add the same repository in HACS. Home Assistant uses the integration's packaged dashboard as a YAML source if you configure it to do so. [Install the dashboard](dashboards/README.md).
 <!-- ha-marketplace:exclude-end -->
 
 ## Connect the inputs
@@ -16,7 +16,7 @@ On Home Assistant 2026.11 and later, open **Settings → Marketplace** and add `
 2. [Add Predictive Dispatch](https://my.home-assistant.io/redirect/config_flow_start/?domain=h3x_predictive_dispatch). Review the bound Pylontech entity IDs. Verify the inverter's rated-power telemetry or set the fallback **Inverter reference full scale** to the nameplate rating. A 15 kW H3X uses 15,000 W as the reference full scale, independently of grid and branch limits.
 3. Map the [Shelly Pro 3EM](https://www.home-assistant.io/integrations/shelly/) installed at the point of common coupling. Use its signed total active power for grid power, with import positive. Map all three signed phase active-power entities from the same meter for the battery's phase guard. Map the SMA AC PV power measurement and retain power statistics for the Shelly, SMA and H3X in Recorder. For Home Assistant's Energy configuration, map the Shelly cumulative imported and exported energy, solar production and official Pylontech charge/discharge energy to their respective channels. [Energy dashboard guide](https://www.home-assistant.io/docs/energy/).
 4. Select an hourly `weather` entity with temperature and cloud coverage, such as [Open-Meteo](https://www.home-assistant.io/integrations/open_meteo). Select an outdoor temperature sensor retained in Recorder. Leave **Heating sensitivity** at 0 to learn it after comparable cold and warm periods, or enter a measured W/°C slope for the new heat pump. For PV, use Solcast when configured or set panel count, Wp, orientation and inverter cap for the cloud-adjusted local model.
-5. For EVs and large new loads, follow the [site commissioning guide](docs/site-commissioning.md). Check the phase and circuit limits before raising charger current. Review the Overview, Forecast, and Controls & diagnostics views, then enable automatic battery control once the readings and observed charge/discharge response agree.
+5. For EVs and large new loads, follow the site commissioning guide. Review **Overview**, **Battery & prices**, and **Settings** in Home Energy Control. Enable automatic battery control once the readings and observed charge/discharge response agree. [Site commissioning guide](docs/site-commissioning.md)
 
 ## How Dispatch plans
 
@@ -30,11 +30,11 @@ On Home Assistant 2026.11 and later, open **Settings → Marketplace** and add `
 
 **Net grid** is the signed Shelly reading at the grid connection. Positive values are import and negative values are export. **Home load** estimates gross site consumption by adding solar generation and signed battery output to net grid power. An offline PV sensor is treated as zero in verified darkness. Daylight intervals with missing PV are excluded from balance training.
 
-During a confirmed PV outage, turn **Solar input** off under **Controls & diagnostics → Forecast configuration and status**. Dispatch then uses zero solar for live calculations and every forecast interval. Turn it back on when generation returns to resume the configured measurement and forecast source.
+During a confirmed PV outage, turn **Solar input** off under **Settings → Forecast configuration and status**. Dispatch then uses zero solar for live calculations and every forecast interval. Turn it back on when generation returns to resume the configured measurement and forecast source.
 
 To model a metered heat pump, choose its **electrical input power** sensor, an outdoor temperature sensor, and an hourly weather entity in the integration options. Enable **Heat pump forecast** on the dashboard with the historical load model selected. The optimizer subtracts metered heat pump demand from aligned Recorder site-load samples before forecasting the two loads and combining them. It uses recent operating history during commissioning and learns a weather response once temperature and operating history cover enough conditions. A six-hour temperature filter models the slower response of a thermally heavy building without requiring thermostat set-point changes.
 
-The Controls & diagnostics view shows the 7-day average grid import based on the Shelly import-energy counter, the change from the previous seven days, and a 30-day chart of daily grid import power. The energy comparison uses completed Recorder hours and requires at least 80% coverage in a period. The current Shelly reading and the 15-minute average continue to govern charging headroom.
+The **Settings** view shows the 7-day average grid import based on the Shelly import-energy counter, the change from the previous seven days, and a 30-day chart of daily grid import power. The energy comparison uses completed Recorder hours and requires at least 80% coverage in a period. The current Shelly reading and the 15-minute average continue to govern battery charging headroom.
 
 ### Electrical limits
 

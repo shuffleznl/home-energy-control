@@ -52,6 +52,7 @@ UNRECORDED_PLAN_ATTRIBUTES = frozenset(
         "planned_discharge_slots",
         "today_slots",
         "tomorrow_slots",
+        "windows",
     }
 )
 
@@ -270,6 +271,11 @@ def _attribute(data: dict[str, Any], key: str) -> Any:
     return (data.get("attributes") or {}).get(key)
 
 
+def _ev_control(data: dict[str, Any]) -> dict[str, Any]:
+    """Return the rolling OCPP control and meter state."""
+    return _attribute(data, "ev_control") or {}
+
+
 def _slot_state(data: dict[str, Any], key: str) -> str:
     """Return a stable sensor state for a planned slot attribute."""
     slot = _attribute(data, key)
@@ -333,6 +339,25 @@ def _ev_discharge_status(data: dict[str, Any]) -> str:
 
 
 SENSORS: tuple[H3XPredictiveDispatchSensorDescription, ...] = (
+    H3XPredictiveDispatchSensorDescription(
+        key="ev_charge_plan", translation_key="ev_charge_plan",
+        name="EV charging plan",
+        icon="mdi:calendar-clock", value_fn=lambda data: _ev_control(data).get("status", "disabled"),
+        extra_fn=_ev_control,
+    ),
+    H3XPredictiveDispatchSensorDescription(
+        key="managed_ev_power", translation_key="managed_ev_power",
+        name="Webasto estimated power",
+        device_class=SensorDeviceClass.POWER, state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        value_fn=lambda data: _ev_control(data).get("power_w"),
+    ),
+    H3XPredictiveDispatchSensorDescription(
+        key="ev_applied_current", translation_key="ev_applied_current",
+        name="Webasto applied current limit",
+        device_class=SensorDeviceClass.CURRENT, state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement="A", value_fn=lambda data: _ev_control(data).get("limit_a"),
+    ),
     H3XPredictiveDispatchSensorDescription(
         key="decision",
         translation_key="decision",

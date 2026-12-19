@@ -1,6 +1,6 @@
 {
   "domain": "h3x_predictive_dispatch",
-  "name": "Pylontech H3X Predictive Dispatch",
+  "name": "Home Energy Control",
   "after_dependencies": [
     "nordpool",
     "pylontech_fh3x",
@@ -16,10 +16,10 @@
   "connectivity": [
     "cloud"
   ],
-  "documentation": "https://github.com/shuffleznl/h3x-predictive-dispatch",
+  "documentation": "https://github.com/shuffleznl/home-energy-control",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/shuffleznl/h3x-predictive-dispatch/issues",
+  "issue_tracker": "https://github.com/shuffleznl/home-energy-control/issues",
   "requirements": [],
   "version": "0.3.3"
 }

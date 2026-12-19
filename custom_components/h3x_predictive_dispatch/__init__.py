@@ -224,6 +224,8 @@ async def async_setup_entry(
 
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if getattr(coordinator, "ev_control", None):
+        coordinator.ev_control.start()
     return True
 
 

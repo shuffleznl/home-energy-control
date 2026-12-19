@@ -53,9 +53,9 @@ def main() -> None:
         )
     if str(manifest["version"]).endswith("-dev"):
         raise AssertionError("manifest version must be a release version")
-    if "h3x-predictive-dispatch" not in manifest["documentation"]:
+    if "home-energy-control" not in manifest["documentation"]:
         raise AssertionError("manifest documentation points to the wrong repository")
-    if "h3x-predictive-dispatch" not in manifest["issue_tracker"]:
+    if "home-energy-control" not in manifest["issue_tracker"]:
         raise AssertionError("manifest issue tracker points to the wrong repository")
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")

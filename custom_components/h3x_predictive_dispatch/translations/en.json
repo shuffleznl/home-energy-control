@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Pylontech H3X Predictive Dispatch",
+        "title": "Home Energy Control",
         "description": "Configure Nord Pool price ingestion, H3X Modbus control entities, battery economics, and grid limits.",
         "data": {
           "nordpool_config_entry": "Nord Pool config entry ID",
@@ -15,6 +15,7 @@
           "load_history_days": "Load history window days",
           "heat_pump_forecast_enabled": "Heat pump forecast",
           "heat_pump_power_entity": "Heat pump electrical input power sensor",
+          "heat_pump_priority_power_w": "Heat pump priority electrical peak (W)",
           "ocpp_primary_power": "OCPP primary charger active import power",
           "ocpp_primary_status": "OCPP primary connector status",
           "ocpp_visitor_power": "OCPP visitor charger active import power",
@@ -24,6 +25,11 @@
           "heating_sensitivity_w_per_c": "Heating sensitivity (W per °C, 0 learns from history)",
           "load_calendar": "Additional load calendar",
           "ev_forecast_mode": "EV forecast mode",
+          "ev_control_device": "Webasto OCPP charger identifier",
+          "ev_control_enabled": "Smart EV charging",
+          "ev_target_energy_kwh": "EV energy target (kWh)",
+          "ev_departure_hour": "EV local departure hour (0–23)",
+          "ev_max_current_a": "EV maximum current per phase (A)",
           "ev_power_entity": "EV charger power sensor entity",
           "ev_charging_threshold_w": "EV detection threshold W",
           "block_discharge_while_ev_charging": "Block battery discharge while EV charging",
@@ -121,7 +127,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Pylontech H3X Predictive Dispatch",
+        "title": "Home Energy Control",
         "description": "Update controller settings.",
         "data": {
           "nordpool_config_entry": "Nord Pool config entry ID",
@@ -134,6 +140,7 @@
           "load_history_days": "Load history window days",
           "heat_pump_forecast_enabled": "Heat pump forecast",
           "heat_pump_power_entity": "Heat pump electrical input power sensor",
+          "heat_pump_priority_power_w": "Heat pump priority electrical peak (W)",
           "ocpp_primary_power": "OCPP primary charger active import power",
           "ocpp_primary_status": "OCPP primary connector status",
           "ocpp_visitor_power": "OCPP visitor charger active import power",
@@ -143,6 +150,11 @@
           "heating_sensitivity_w_per_c": "Heating sensitivity (W per °C, 0 learns from history)",
           "load_calendar": "Additional load calendar",
           "ev_forecast_mode": "EV forecast mode",
+          "ev_control_device": "Webasto OCPP charger identifier",
+          "ev_control_enabled": "Smart EV charging",
+          "ev_target_energy_kwh": "EV energy target (kWh)",
+          "ev_departure_hour": "EV local departure hour (0–23)",
+          "ev_max_current_a": "EV maximum current per phase (A)",
           "ev_power_entity": "EV charger power sensor entity",
           "ev_charging_threshold_w": "EV detection threshold W",
           "block_discharge_while_ev_charging": "Block battery discharge while EV charging",
@@ -226,6 +238,9 @@
   },
   "entity": {
     "sensor": {
+      "ev_charge_plan": {"name": "EV charging plan"},
+      "managed_ev_power": {"name": "Webasto estimated power"},
+      "ev_applied_current": {"name": "Webasto applied current limit"},
       "grid_import_7d_average": {"name": "Grid import 7-day average"},
       "grid_import_week_over_week": {"name": "Grid import week-over-week change"},
       "battery_soc": {"name": "Battery state of charge"},
@@ -360,6 +375,7 @@
       }
     },
     "switch": {
+      "ev_control_enabled": {"name": "Smart EV charging"},
       "control_enabled": {"name": "Automatic control"},
       "dutch_tariff_enabled": {"name": "Dutch retail tariff"},
       "periodic_full_charge_enabled": {
@@ -370,6 +386,9 @@
       "heat_pump_forecast_enabled": {"name": "Heat pump forecast"}
     },
     "number": {
+      "ev_target_energy": {"name": "EV energy target"},
+      "ev_departure_hour": {"name": "EV departure hour"},
+      "ev_max_current": {"name": "EV maximum current"},
       "inverter_reference_full_scale": {"name": "Inverter reference full scale"},
       "load_history_days": {"name": "Load history window"},
       "solcast_update_interval": {"name": "Solcast refresh interval"},

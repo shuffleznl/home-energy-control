@@ -21,6 +21,9 @@ from .const import (
     CONF_DISCHARGE_SPREAD_PRICE_TOLERANCE,
     CONF_ENERGY_TAX_PER_KWH,
     CONF_EV_CHARGING_THRESHOLD_W,
+    CONF_EV_DEPARTURE_HOUR,
+    CONF_EV_MAX_CURRENT,
+    CONF_EV_TARGET_ENERGY,
     CONF_FORECAST_RISK_PERCENTILE,
     CONF_GRID_EXPORT_LIMIT_W,
     CONF_GRID_IMPORT_LIMIT_W,
@@ -56,6 +59,21 @@ class H3XPredictiveDispatchNumberDescription(NumberEntityDescription):
 
 
 NUMBERS: tuple[H3XPredictiveDispatchNumberDescription, ...] = (
+    H3XPredictiveDispatchNumberDescription(
+        key="ev_target_energy", translation_key="ev_target_energy", name="EV energy target",
+        icon="mdi:battery-charging", native_min_value=1, native_max_value=120,
+        native_step=1, native_unit_of_measurement="kWh", option_key=CONF_EV_TARGET_ENERGY,
+    ),
+    H3XPredictiveDispatchNumberDescription(
+        key="ev_departure_hour", translation_key="ev_departure_hour", name="EV departure hour",
+        icon="mdi:clock-outline", native_min_value=0, native_max_value=23,
+        native_step=1, option_key=CONF_EV_DEPARTURE_HOUR,
+    ),
+    H3XPredictiveDispatchNumberDescription(
+        key="ev_max_current", translation_key="ev_max_current", name="EV maximum current",
+        icon="mdi:current-ac", native_min_value=6, native_max_value=32,
+        native_step=1, native_unit_of_measurement="A", option_key=CONF_EV_MAX_CURRENT,
+    ),
     H3XPredictiveDispatchNumberDescription(
         key="inverter_reference_full_scale",
         translation_key="inverter_reference_full_scale",

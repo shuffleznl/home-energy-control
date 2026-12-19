@@ -15,6 +15,7 @@ from .const import (
     CONF_BLOCK_DISCHARGE_WHILE_EV_CHARGING,
     CONF_CONTROL_ENABLED,
     CONF_DUTCH_TARIFF_ENABLED,
+    CONF_EV_CONTROL_ENABLED,
     CONF_HEAT_PUMP_FORECAST_ENABLED,
     CONF_PERIODIC_FULL_CHARGE_ENABLED,
     CONF_SOLAR_INPUT_ENABLED,
@@ -74,6 +75,13 @@ SWITCHES: tuple[H3XPredictiveDispatchSwitchDescription, ...] = (
         name="Heat pump forecast",
         icon="mdi:heat-pump",
         option_key=CONF_HEAT_PUMP_FORECAST_ENABLED,
+    ),
+    H3XPredictiveDispatchSwitchDescription(
+        key="ev_control_enabled",
+        translation_key="ev_control_enabled",
+        name="Smart EV charging",
+        icon="mdi:ev-station",
+        option_key=CONF_EV_CONTROL_ENABLED,
     ),
 )
 

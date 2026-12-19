@@ -15,9 +15,69 @@ sys.modules[package.__name__] = package
 module = importlib.import_module(package.__name__ + ".coordinator")
 integration_setup = importlib.import_module(package.__name__ + ".__init__")
 config_flow = importlib.import_module(package.__name__ + ".config_flow")
+ev_control = importlib.import_module(package.__name__ + ".ev_control")
 
 
 class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
+    def test_webasto_reserves_the_tightest_phase_and_battery_charge(self):
+        phases = [(21, 4830, 230), (30, 6900, 230), (19, 4370, 230)]
+        amps = ev_control.charger_headroom(
+            phases, [12, 12, 12], 40, 32, battery_w=-3450, planned_charge_w=6900,
+        )
+        self.assertEqual(amps, 12)
+        amps = ev_control.charger_headroom(
+            phases, [0, 0, 0], 40, 32, battery_w=3450, planned_charge_w=0,
+        )
+        self.assertEqual(amps, 0)
+
+    def test_webasto_uses_the_cheapest_feasible_non_overlap_window(self):
+        start = datetime(2026, 12, 19, 23, tzinfo=timezone.utc)
+        rows = []
+        for index, (action, price) in enumerate((
+            ("discharge", 0.18), ("idle", 0.27), ("charge", 0.25), ("idle", 0.38),
+        )):
+            slot_start = start + timedelta(minutes=15 * index)
+            rows.append({
+                "start": slot_start.isoformat(),
+                "end": (slot_start + timedelta(minutes=15)).isoformat(),
+                "action": action, "buy_price": price, "sell_price": 0.05,
+                "target_power_w": 6900 if action == "charge" else 0,
+                "load_p90_w": 4140,
+            })
+        deadline = start + timedelta(hours=1)
+        planned = ev_control.select_charge_slots(rows, start, deadline, 1, 40, 32)
+        self.assertEqual(len(planned), 1)
+        self.assertEqual(planned[0].price, 0.25)
+        self.assertEqual(planned[0].amps, 19)
+        self.assertGreater(planned[0].expected_kwh, 1)
+
+    def test_long_charge_uses_earlier_similar_prices_and_detects_short_capacity(self):
+        start = datetime(2026, 12, 19, 22, tzinfo=timezone.utc)
+        rows = []
+        for index, price in enumerate((0.291, 0.284, 0.39, 0.280)):
+            slot_start = start + timedelta(hours=index)
+            rows.append({
+                "start": slot_start.isoformat(),
+                "end": (slot_start + timedelta(hours=1)).isoformat(),
+                "action": "discharge" if index == 3 else "idle",
+                "buy_price": price, "target_power_w": 0, "load_p90_w": 4000,
+            })
+        end = start + timedelta(hours=4)
+        selected = ev_control.select_charge_slots(rows, start, end, 8, 40, 16, 3680)
+        self.assertEqual([slot.start for slot in selected], [start])
+        selected = ev_control.select_charge_slots(rows, start, end, 35, 40, 16, 3680)
+        self.assertEqual(len(selected), 3)
+        self.assertLess(sum(slot.expected_kwh for slot in selected), 35)
+
+    def test_webasto_profile_has_a_zero_current_tail(self):
+        now = datetime.now(timezone.utc)
+        profile = ev_control.charge_profile(now, 16)
+        periods = profile["chargingSchedule"]["chargingSchedulePeriod"]
+        self.assertEqual(periods[0]["limit"], 16)
+        self.assertEqual(periods[1]["limit"], 0)
+        self.assertEqual(periods[1]["startPeriod"], 120)
+        self.assertNotIn("duration", profile["chargingSchedule"])
+
     def setUp(self):
         self.calls = []
         self.options = {
