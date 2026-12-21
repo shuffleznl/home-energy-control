@@ -15,7 +15,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     CONF_BATTERY_CIRCUIT_RATING,
     CONF_DISCHARGE_POWER_MODE,
+    CONF_EV_DEPARTURE_MODE,
     CONF_EV_FORECAST_MODE,
+    CONF_EV_TARGET_MODE,
     CONF_GRID_CONNECTION_RATING,
     CONF_LOAD_FORECAST_MODE,
     CONF_PV_ORIENTATION,
@@ -25,8 +27,10 @@ from .const import (
     DASHBOARD_ENTITY_OBJECT_IDS,
     DISCHARGE_POWER_MODES,
     DOMAIN,
+    EV_DEPARTURE_MODES,
     NAME,
     EV_FORECAST_MODES,
+    EV_TARGET_MODES,
     LOAD_FORECAST_MODES,
     PV_ORIENTATIONS,
     SOLAR_FORECAST_SOURCES,
@@ -50,6 +54,16 @@ class HomeEnergyControlSelectDescription(SelectEntityDescription):
 
 
 SELECTS: tuple[HomeEnergyControlSelectDescription, ...] = (
+    HomeEnergyControlSelectDescription(
+        key="ev_target_mode", translation_key="ev_target_mode",
+        name="EV Charger target type", icon="mdi:battery-charging",
+        option_key=CONF_EV_TARGET_MODE, options=EV_TARGET_MODES,
+    ),
+    HomeEnergyControlSelectDescription(
+        key="ev_departure_mode", translation_key="ev_departure_mode",
+        name="EV Charger departure plan", icon="mdi:calendar-clock",
+        option_key=CONF_EV_DEPARTURE_MODE, options=EV_DEPARTURE_MODES,
+    ),
     HomeEnergyControlSelectDescription(
         key="grid_connection_rating",
         translation_key="grid_connection_rating",

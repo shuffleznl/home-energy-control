@@ -11,6 +11,8 @@ from homeassistant.helpers import entity_registry as er
 from .backend import official_bindings
 from .const import (
     CONF_BATTERY_CIRCUIT_RATING,
+    CONF_EV_DEPARTURE_MODE,
+    CONF_EV_TARGET_MODE,
     CONF_GRID_CONNECTION_RATING,
     CONF_GRID_IMPORT_AVERAGE_POWER_ENTITY,
     CONF_GRID_IMPORT_LIMIT_W,
@@ -36,20 +38,28 @@ from .meter import (
     entity_has_numeric_state,
 )
 
-CONFIG_ENTRY_VERSION = 7
+CONFIG_ENTRY_VERSION = 8
 LOGGER = logging.getLogger(__name__)
 
 
 async def async_migrate_entry(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> bool:
-    """Persist resolution and migrate grid monitoring to configured Shelly data."""
+    """Preserve existing EV plans and upgrade older site bindings."""
     if entry.version > CONFIG_ENTRY_VERSION:
         return False
     if entry.version == CONFIG_ENTRY_VERSION:
         return True
 
-    data = dict(entry.data)
+    data = {
+        CONF_EV_TARGET_MODE: "session_energy",
+        CONF_EV_DEPARTURE_MODE: "daily",
+        **entry.data,
+    }
+    if entry.version == 7:
+        hass.config_entries.async_update_entry(entry, data=data, version=CONFIG_ENTRY_VERSION)
+        return True
+
     options = dict(entry.options)
     raw_resolution = options.get(
         CONF_RESOLUTION,

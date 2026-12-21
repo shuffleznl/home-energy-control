@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_registry import RegistryEntry
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -47,15 +49,27 @@ from .const import (
     CONF_EMS_MODE_ENTITY,
     CONF_ENABLE_PEAK_POWER,
     CONF_ENERGY_TAX_PER_KWH,
+    CONF_EV_CAPACITY_ENTITY,
     CONF_EV_CHARGING_THRESHOLD_W,
     CONF_EV_CIRCUIT_MAX_CURRENT,
     CONF_EV_CONTROL_DEVICE,
     CONF_EV_CONTROL_ENABLED,
+    CONF_EV_CURRENT_LIMIT_ENTITY,
     CONF_EV_DEPARTURE_HOUR,
+    CONF_EV_DEPARTURE_ENTITY,
+    CONF_EV_DEPARTURE_MODE,
     CONF_EV_FORECAST_MODE,
     CONF_EV_MAX_CURRENT,
     CONF_EV_POWER_ENTITY,
+    CONF_EV_RANGE_ENTITY,
+    CONF_EV_SOC_ENTITY,
+    CONF_EV_SOC_ESTIMATE_ENTITY,
+    CONF_EV_SOC_LIMIT_ENTITY,
     CONF_EV_TARGET_ENERGY,
+    CONF_EV_TARGET_MODE,
+    CONF_EV_TARGET_SOC,
+    CONF_EV_USABLE_CAPACITY_KWH,
+    CONF_EV_VEHICLE_CONFIRM_ENTITY,
     CONF_HEATING_SENSITIVITY,
     CONF_HEAT_PUMP_FORECAST_ENABLED,
     CONF_HEAT_PUMP_POWER_ENTITY,
@@ -129,7 +143,9 @@ from .const import (
     DOMAIN,
     NAME,
     EMS_MODE_OPTIONS,
+    EV_DEPARTURE_MODES,
     EV_FORECAST_MODES,
+    EV_TARGET_MODES,
     FORCE_H3_MAX_MODULES,
     FORCE_H3_MIN_MODULES,
     FORCE_H3_SYSTEM_CAPACITY_KWH,
@@ -157,11 +173,20 @@ from .meter import (
 
 LEGACY_DOMAIN = "h3x_predictive_dispatch"
 
+VEHICLE_SENSOR_DESCRIPTORS = {
+    CONF_EV_SOC_ENTITY: "vehicle.drivetrain.batteryManagement.header",
+    CONF_EV_SOC_ESTIMATE_ENTITY: "vehicle.drivetrain.electricEngine.charging.level",
+    CONF_EV_SOC_LIMIT_ENTITY: "vehicle.powertrain.electric.battery.stateOfCharge.target",
+    CONF_EV_CAPACITY_ENTITY: "vehicle.drivetrain.batteryManagement.maxEnergy",
+    CONF_EV_CURRENT_LIMIT_ENTITY: "vehicle.powertrain.electric.battery.charging.acLimit.selected",
+    CONF_EV_RANGE_ENTITY: "vehicle.drivetrain.electricEngine.kombiRemainingElectricRange",
+}
+
 
 class HomeEnergyControlConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow."""
 
-    VERSION = 7
+    VERSION = 8
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -211,6 +236,8 @@ class HomeEnergyControlConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=NAME,
             data={
+                CONF_EV_TARGET_MODE: "session_energy",
+                CONF_EV_DEPARTURE_MODE: "daily",
                 **legacy.data,
                 **legacy.options,
                 CONF_CONTROL_ENABLED: False,
@@ -257,7 +284,8 @@ def _schema(
     values: dict[str, Any] | None = None,
 ) -> vol.Schema:
     """Build a setup/options schema."""
-    data = {**DEFAULTS, **_autodetected_defaults(hass)}
+    configured_soc = str((values or {}).get(CONF_EV_SOC_ENTITY) or "").strip()
+    data = {**DEFAULTS, **_autodetected_defaults(hass, configured_soc)}
     if values:
         data.update(values)
     data = _replace_unavailable_autodetected_entities(hass, data)
@@ -317,9 +345,24 @@ def _schema(
             ): vol.In(EV_FORECAST_MODES),
             vol.Optional(CONF_EV_CONTROL_DEVICE, default=data[CONF_EV_CONTROL_DEVICE]): str,
             vol.Optional(CONF_EV_CONTROL_ENABLED, default=data[CONF_EV_CONTROL_ENABLED]): bool,
+            vol.Optional(CONF_EV_TARGET_MODE, default=data[CONF_EV_TARGET_MODE]): vol.In(EV_TARGET_MODES),
             vol.Optional(CONF_EV_TARGET_ENERGY, default=data[CONF_EV_TARGET_ENERGY]): vol.All(
                 vol.Coerce(float), vol.Range(min=1, max=120)
             ),
+            vol.Optional(CONF_EV_TARGET_SOC, default=data[CONF_EV_TARGET_SOC]): vol.All(
+                vol.Coerce(float), vol.Range(min=1, max=100)
+            ),
+            vol.Optional(
+                CONF_EV_USABLE_CAPACITY_KWH, default=data[CONF_EV_USABLE_CAPACITY_KWH]
+            ): vol.All(vol.Coerce(float), vol.Range(min=0, max=300)),
+            **{vol.Optional(key, default=data[key]): str for key in VEHICLE_SENSOR_DESCRIPTORS},
+            vol.Optional(
+                CONF_EV_VEHICLE_CONFIRM_ENTITY, default=data[CONF_EV_VEHICLE_CONFIRM_ENTITY]
+            ): str,
+            vol.Optional(
+                CONF_EV_DEPARTURE_MODE, default=data[CONF_EV_DEPARTURE_MODE]
+            ): vol.In(EV_DEPARTURE_MODES),
+            vol.Optional(CONF_EV_DEPARTURE_ENTITY, default=data[CONF_EV_DEPARTURE_ENTITY]): str,
             vol.Optional(CONF_EV_DEPARTURE_HOUR, default=data[CONF_EV_DEPARTURE_HOUR]): vol.All(
                 vol.Coerce(int), vol.Range(min=0, max=23)
             ),
@@ -638,11 +681,13 @@ def _schema(
     )
 
 
-def _autodetected_defaults(hass: HomeAssistant) -> dict[str, Any]:
-    """Return defaults from Nord Pool, Shelly and SMA when available."""
+def _autodetected_defaults(hass: HomeAssistant, configured_soc: str = "") -> dict[str, Any]:
+    """Suggest native bindings where the source device is unambiguous."""
     from homeassistant.helpers import entity_registry as er
 
-    defaults: dict[str, Any] = official_bindings(er.async_get(hass).entities.values(), {})
+    entities = er.async_get(hass).entities.values()
+    defaults: dict[str, Any] = official_bindings(entities, {})
+    defaults.update(_bavariandata_vehicle_bindings(entities, configured_soc))
     entries = hass.config_entries.async_entries(NORDPOOL_DOMAIN)
     if entries:
         entry = entries[0]
@@ -660,6 +705,30 @@ def _autodetected_defaults(hass: HomeAssistant) -> dict[str, Any]:
     if sma_pv_entity:
         defaults[CONF_SOLAR_POWER_ENTITY] = sma_pv_entity
     return defaults
+
+
+def _bavariandata_vehicle_bindings(
+    entities: Iterable[RegistryEntry], configured_soc: str,
+) -> dict[str, str]:
+    """Suggest sensors from one identified BMW without enabling vehicle control."""
+    candidates = [
+        row for row in entities
+        if row.platform == "bavariandata" and row.device_id and not row.disabled_by
+    ]
+    measured = [
+        row for row in candidates
+        if row.unique_id.endswith(VEHICLE_SENSOR_DESCRIPTORS[CONF_EV_SOC_ENTITY])
+        and (not configured_soc or row.entity_id == configured_soc)
+    ]
+    if len(measured) != 1:
+        return {}
+    device_id = measured[0].device_id
+    return {
+        key: row.entity_id
+        for key, descriptor in VEHICLE_SENSOR_DESCRIPTORS.items()
+        for row in candidates
+        if row.device_id == device_id and row.unique_id.endswith(descriptor)
+    }
 
 
 def _replace_unavailable_autodetected_entities(
@@ -731,6 +800,7 @@ def _validate_user_input(
     """Validate cross-field constraints."""
     errors: dict[str, str] = {}
     domains = {
+        **dict.fromkeys(VEHICLE_SENSOR_DESCRIPTORS, "sensor"),
         CONF_OCPP_PRIMARY_POWER: "sensor",
         CONF_OCPP_PRIMARY_STATUS: "sensor",
         CONF_OCPP_VISITOR_POWER: "sensor",
@@ -744,6 +814,28 @@ def _validate_user_input(
         entity_id = str(data.get(key) or "").strip()
         if entity_id and not entity_id.startswith(f"{domain}."):
             errors[key] = "invalid_entity_domain"
+    for key, allowed in (
+        (CONF_EV_DEPARTURE_ENTITY, ("input_datetime.", "datetime.", "sensor.")),
+        (CONF_EV_VEHICLE_CONFIRM_ENTITY, ("binary_sensor.", "input_boolean.")),
+    ):
+        entity_id = str(data.get(key) or "").strip()
+        if entity_id and not entity_id.startswith(allowed):
+            errors[key] = "invalid_entity_domain"
+    if data.get(CONF_EV_TARGET_MODE) == "vehicle_soc":
+        if not str(data.get(CONF_EV_SOC_ENTITY) or "").strip():
+            errors[CONF_EV_SOC_ENTITY] = "vehicle_soc_sensor_required"
+        if (
+            not str(data.get(CONF_EV_CAPACITY_ENTITY) or "").strip()
+            and not float(data.get(CONF_EV_USABLE_CAPACITY_KWH, 0))
+        ):
+            errors[CONF_EV_USABLE_CAPACITY_KWH] = "vehicle_capacity_required"
+        if not str(data.get(CONF_EV_VEHICLE_CONFIRM_ENTITY) or "").strip():
+            errors[CONF_EV_VEHICLE_CONFIRM_ENTITY] = "vehicle_confirmation_required"
+    if (
+        data.get(CONF_EV_DEPARTURE_MODE) == "one_off"
+        and not str(data.get(CONF_EV_DEPARTURE_ENTITY) or "").strip()
+    ):
+        errors[CONF_EV_DEPARTURE_ENTITY] = "departure_entity_required"
     for first, second in (
         (CONF_OCPP_PRIMARY_POWER, CONF_OCPP_VISITOR_POWER),
         (CONF_OCPP_PRIMARY_STATUS, CONF_OCPP_VISITOR_STATUS),

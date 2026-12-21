@@ -1,4 +1,13 @@
-# Home Energy Control 0.4.1
+# Home Energy Control 0.4.2
+
+- Choose how each EV charge is planned. Use the vehicle’s own limit, a measured SoC target, or an optional wallbox energy budget for the connection.
+- EV departure can be unset, a one-off date and time from a Home Assistant helper, or the existing daily hour. Existing installations retain their departure and session energy settings.
+- Native BavarianData entities can supply the iX’s measured SoC, BMW’s separate SoC estimate, usable capacity, onboard charge limit, current limit, and range. The options flow suggests matching entities from an unambiguous vehicle. The planner requires a confirmed vehicle association before using its data.
+- A fresh vehicle estimate can start the plan when the measured SoC is stale. The dashboard identifies the source, and metered wallbox energy updates the estimate until a new measurement arrives.
+
+[EV targets, departures and BavarianData setup](docs/ev-vehicle-and-departure.md)
+
+## Home Energy Control 0.4.1
 
 - The EV Charger planner can reserve energy in published tariff slots when the estimated capacity after the price horizon falls short of the departure target. It shows the later capacity estimate, the requirement in priced slots, and any projected shortfall.
 - The EV Charger has separate session and circuit current limits adjustable from 6 to 32 A per phase. The circuit limit defaults to 25 A. Existing session settings are retained. The lower limit and measured Shelly phase headroom govern charging, with headroom reserved for the heat pump and battery charging.

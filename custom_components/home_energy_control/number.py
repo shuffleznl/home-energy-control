@@ -25,6 +25,7 @@ from .const import (
     CONF_EV_DEPARTURE_HOUR,
     CONF_EV_MAX_CURRENT,
     CONF_EV_TARGET_ENERGY,
+    CONF_EV_TARGET_SOC,
     CONF_FORECAST_RISK_PERCENTILE,
     CONF_GRID_EXPORT_LIMIT_W,
     CONF_GRID_IMPORT_LIMIT_W,
@@ -62,9 +63,15 @@ class HomeEnergyControlNumberDescription(NumberEntityDescription):
 
 NUMBERS: tuple[HomeEnergyControlNumberDescription, ...] = (
     HomeEnergyControlNumberDescription(
-        key="ev_target_energy", translation_key="ev_target_energy", name="EV energy target",
+        key="ev_target_energy", translation_key="ev_target_energy", name="EV session energy",
         icon="mdi:battery-charging", native_min_value=1, native_max_value=120,
         native_step=1, native_unit_of_measurement="kWh", option_key=CONF_EV_TARGET_ENERGY,
+    ),
+    HomeEnergyControlNumberDescription(
+        key="ev_target_soc", translation_key="ev_target_soc", name="EV target state of charge",
+        icon="mdi:battery-charging", native_min_value=1, native_max_value=100,
+        native_step=1, native_unit_of_measurement=PERCENTAGE,
+        option_key=CONF_EV_TARGET_SOC, mode=NumberMode.BOX,
     ),
     HomeEnergyControlNumberDescription(
         key="ev_departure_hour", translation_key="ev_departure_hour", name="EV departure hour",

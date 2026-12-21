@@ -178,10 +178,8 @@ def main() -> None:
         raise AssertionError("Nord Pool price fetch must fall back to hourly prices")
     if "{CONF_NORDPOOL_CONFIG_ENTRY: entry.entry_id}" in config_flow_source:
         raise AssertionError("setup defaults must not persist a volatile Nord Pool entry id")
-    if "VERSION = 7" not in config_flow_source:
-        raise AssertionError("config flow version must migrate obsolete sensor settings")
-    if "CONFIG_ENTRY_VERSION = 7" not in init_source:
-        raise AssertionError("config entry version must migrate Shelly grid monitoring")
+    if "VERSION = 8" not in config_flow_source or "CONFIG_ENTRY_VERSION = 8" not in init_source:
+        raise AssertionError("config entry and flow versions must preserve existing EV plans")
     if "_migrate_dashboard_entity_ids(hass, entry)" not in init_source:
         raise AssertionError("stable dashboard entity IDs must be migrated")
     if 'self.entity_id = f"sensor.{object_id}"' not in sensor_source:

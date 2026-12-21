@@ -54,10 +54,13 @@ from .const import (
     CONF_EV_CIRCUIT_MAX_CURRENT,
     CONF_EV_CONTROL_ENABLED,
     CONF_EV_DEPARTURE_HOUR,
+    CONF_EV_DEPARTURE_MODE,
     CONF_EV_FORECAST_MODE,
     CONF_EV_MAX_CURRENT,
     CONF_EV_POWER_ENTITY,
     CONF_EV_TARGET_ENERGY,
+    CONF_EV_TARGET_MODE,
+    CONF_EV_TARGET_SOC,
     CONF_HEATING_SENSITIVITY,
     CONF_HEAT_PUMP_FORECAST_ENABLED,
     CONF_HEAT_PUMP_POWER_ENTITY,
@@ -404,9 +407,12 @@ class HomeEnergyControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             CONF_SOLAR_INPUT_ENABLED,
             CONF_EV_CONTROL_ENABLED,
             CONF_EV_DEPARTURE_HOUR,
+            CONF_EV_DEPARTURE_MODE,
             CONF_EV_MAX_CURRENT,
             CONF_EV_CIRCUIT_MAX_CURRENT,
             CONF_EV_TARGET_ENERGY,
+            CONF_EV_TARGET_MODE,
+            CONF_EV_TARGET_SOC,
         }:
             options[CONF_STRATEGY_PROFILE] = "custom"
         self.hass.config_entries.async_update_entry(self.entry, options=options)

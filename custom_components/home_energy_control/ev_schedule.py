@@ -75,7 +75,7 @@ def charger_headroom(
 
 
 def select_charge_slots(
-    rows: list[dict], now: datetime, deadline: datetime, remaining_kwh: float,
+    rows: list[dict], now: datetime, deadline: datetime, remaining_kwh: float | None,
     fuse_amps: float, maximum_amps: int, heat_pump_peak_w: float = 0, *,
     trim_last_slot: bool = False,
 ) -> list[ChargeSlot]:
@@ -100,6 +100,8 @@ def select_charge_slots(
         energy_kwh = amps * nominal_w_per_amp * hours / 1000 * DELIVERY_FACTOR
         candidates.append(ChargeSlot(start, end, row["buy_price"], amps, energy_kwh))
 
+    if remaining_kwh is None:
+        return sorted(candidates, key=lambda slot: slot.start)
     if not candidates or remaining_kwh <= 0:
         return []
     ranked = sorted(candidates, key=lambda slot: slot.price)

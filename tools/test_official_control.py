@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 package = ModuleType("official_dispatch_test")
@@ -53,6 +54,8 @@ class NamespaceUpgradeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["data"], {
             "control_enabled": False,
             "ev_control_enabled": False,
+            "ev_target_mode": "session_energy",
+            "ev_departure_mode": "daily",
             "solar_input_enabled": False,
             "ev_max_current_a": 16,
             "heat_pump_power_entity": "sensor.pomp_mp_electrical_input",
@@ -64,6 +67,42 @@ class NamespaceUpgradeTests(unittest.IsolatedAsyncioTestCase):
         self.legacy.disabled_by = None
         result = await self.flow.async_step_import_legacy({})
         self.assertEqual(result["reason"], "legacy_entry_enabled")
+
+    async def test_existing_entry_keeps_the_daily_session_energy_plan(self):
+        entry = SimpleNamespace(
+            version=7, data={"ev_departure_hour": 7},
+            options={"ev_target_energy_kwh": 60, "ev_control_enabled": True},
+        )
+        entries = SimpleNamespace(async_update_entry=Mock())
+        self.assertTrue(await integration_setup.async_migrate_entry(
+            SimpleNamespace(config_entries=entries), entry,
+        ))
+        entries.async_update_entry.assert_called_once_with(
+            entry, version=8,
+            data={"ev_target_mode": "session_energy", "ev_departure_mode": "daily", "ev_departure_hour": 7},
+        )
+
+    def test_bavariandata_suggestions_stay_on_the_selected_vehicle(self):
+        desc = config_flow.VEHICLE_SENSOR_DESCRIPTORS
+
+        def row(device, entity, descriptor):
+            return SimpleNamespace(
+                device_id=device, entity_id=entity, unique_id=f"{device}_{descriptor}",
+                platform="bavariandata", disabled_by=None,
+            )
+
+        ix = row("ix", "sensor.ix_soc", desc["ev_soc_entity"])
+        other = row("other", "sensor.other_soc", desc["ev_soc_entity"])
+        target = row("ix", "sensor.ix_target", desc["ev_soc_limit_entity"])
+        capacity = row("other", "sensor.other_capacity", desc["ev_capacity_entity"])
+        entries = [ix, other, target, capacity]
+
+        self.assertEqual(config_flow._bavariandata_vehicle_bindings(entries, ""), {})
+        self.assertEqual(
+            config_flow._bavariandata_vehicle_bindings(entries, "sensor.ix_soc"),
+            {"ev_soc_entity": "sensor.ix_soc", "ev_soc_limit_entity": "sensor.ix_target"},
+        )
+        self.assertEqual(config_flow._bavariandata_vehicle_bindings(entries, "sensor.custom_soc"), {})
 
 
 class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
@@ -163,6 +202,8 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
             "ocpp_primary_status": "sensor.connector",
             "battery_power_entity": "sensor.battery_power",
             "ev_departure_hour": 0,
+            "ev_departure_mode": "daily",
+            "ev_target_mode": "session_energy",
             "ev_target_energy_kwh": 10,
             "ev_max_current_a": 16,
             "ev_circuit_max_current_a": 25,
@@ -211,6 +252,8 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
             "ocpp_primary_status": "sensor.connector",
             "battery_power_entity": "sensor.battery_power",
             "ev_departure_hour": 23,
+            "ev_departure_mode": "daily",
+            "ev_target_mode": "session_energy",
             "ev_target_energy_kwh": 60,
             "ev_max_current_a": 32,
             "grid_connection_rating": "3x40 A",
@@ -233,7 +276,9 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
             },
             update_interval=timedelta(minutes=5),
         )
-        control._configuration = AsyncMock(side_effect=["[0,0,0]", "12000", "[0,0,0]", "[0,0,0]"])
+        control._configuration = AsyncMock(side_effect=[
+            "[0,0,0]", "12000", "[0,0,0]", "[0,0,0]", "[0,0,0]",
+        ])
         control._last_energy_at = None
         control._headroom_samples = ev_control.deque()
         control._phase_readings = Mock(return_value=[(0, 0, 230)] * 3)
@@ -246,11 +291,127 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
             upgraded = await control._plan_and_apply("ev-primary", now + timedelta(seconds=12))
             options["ev_max_current_a"] = 16
             lower_session = await control._plan_and_apply("ev-primary", now + timedelta(seconds=24))
+            options.update(ev_target_mode="vehicle_limit", ev_departure_mode="no_deadline")
+            visitor = await control._plan_and_apply("ev-primary", now + timedelta(seconds=36))
 
         for result, limit, offset in ((current, 25, 0), (upgraded, 32, 12), (lower_session, 16, 24)):
             self.assertEqual(result["configured_max_a"], limit)
             self.assertEqual(result["windows"][0]["amps"], limit)
             control._apply_limit.assert_any_await("ev-primary", limit, now + timedelta(seconds=offset))
+        self.assertIsNone(visitor["remaining_kwh"])
+        self.assertIsNone(visitor["deadline"])
+        self.assertEqual(visitor["target_source"], "vehicle_limit")
+        self.assertEqual(visitor["status"], "charging")
+        control._apply_limit.assert_awaited_with("ev-primary", 16, now + timedelta(seconds=36))
+
+    def test_one_off_departure_uses_the_local_date_and_never_rolls_forward(self):
+        now = datetime(2026, 12, 21, 21, tzinfo=timezone.utc)
+        tz = ZoneInfo("Europe/Amsterdam")
+        control = object.__new__(ev_control.EvChargeController)
+        control.option = {
+            "ev_departure_mode": "one_off",
+            "ev_departure_entity": "input_datetime.ev_departure",
+        }.__getitem__
+        helper = SimpleNamespace(state="2026-12-22 07:15:00")
+        control.hass = SimpleNamespace(states={"input_datetime.ev_departure": helper})
+        with patch.object(ev_control.dt_util, "as_local", side_effect=lambda ts: ts.astimezone(tz)):
+            end, mode = control._departure(now)
+            self.assertEqual(end, datetime(2026, 12, 22, 6, 15, tzinfo=timezone.utc))
+            self.assertEqual(mode, "one_off")
+            self.assertEqual(control._departure(end + timedelta(minutes=1)), (None, "departure_passed"))
+            helper.state = "2026-12-22"
+            self.assertEqual(control._departure(now), (None, "departure_unavailable"))
+
+    async def test_vehicle_soc_uses_meter_delta_until_a_new_confirmed_measurement(self):
+        now = datetime(2026, 12, 21, 22, tzinfo=timezone.utc)
+        control = object.__new__(ev_control.EvChargeController)
+        options = {
+            "ev_target_mode": "vehicle_soc", "ev_soc_entity": "sensor.ev_measured_soc",
+            "ev_vehicle_confirm_entity": "binary_sensor.ev_identified",
+            "ev_usable_capacity_kwh": 100.0, "ev_target_soc": 80.0,
+        }
+        control.option = lambda key: options[key] if key in options else module.DEFAULTS[key]
+        confirmed = SimpleNamespace(state="on")
+        source = SimpleNamespace(
+            state="40", last_updated=now,
+            attributes={"unit_of_measurement": "%", "timestamp": now.isoformat()},
+        )
+        control.hass = SimpleNamespace(states={
+            "binary_sensor.ev_identified": confirmed, "sensor.ev_measured_soc": source,
+        })
+        control._state = {}
+        control._store = SimpleNamespace(async_save=AsyncMock())
+        self.assertAlmostEqual(await control._charging_budget({}, now, "charging", 2), 40 / 0.9)
+        later = now + timedelta(hours=3)
+        estimated = {}
+        self.assertAlmostEqual(await control._charging_budget(estimated, later, "charging", 12), 40 / 0.9 - 10)
+        self.assertEqual(estimated["vehicle_soc"], 40)
+        self.assertEqual(estimated["vehicle_soc_estimate"], 49)
+        source.attributes["timestamp"] = (later - timedelta(minutes=1)).isoformat()
+        repeated = {}
+        self.assertAlmostEqual(await control._charging_budget(repeated, later, "charging", 12), 40 / 0.9 - 10)
+        self.assertEqual(repeated["vehicle_soc_estimate"], 49)
+        source.state = "54"
+        source.attributes["timestamp"] = later.isoformat()
+        updated = {}
+        self.assertAlmostEqual(await control._charging_budget(updated, later, "charging", 15), 26 / 0.9)
+        self.assertEqual(updated["vehicle_soc_estimate"], 54)
+
+        confirmed.state = "off"
+        visitor = {}
+        self.assertIsNone(await control._charging_budget(visitor, later, "charging", 15))
+        self.assertEqual(visitor["target_source"], "vehicle_limit")
+        self.assertNotIn("vehicle_soc", control._state)
+        confirmed.state = "on"
+        stale = {}
+        await control._charging_budget(stale, later + timedelta(hours=3), "charging", 0)
+        self.assertEqual(stale["status"], "waiting_for_vehicle_soc")
+
+    async def test_vehicle_estimate_and_bmw_limits_when_measured_soc_is_stale(self):
+        now = datetime(2026, 12, 21, 10, 52, tzinfo=timezone.utc)
+        control = object.__new__(ev_control.EvChargeController)
+        options = {
+            "ev_target_mode": "vehicle_soc", "ev_soc_entity": "sensor.ix_soc",
+            "ev_soc_estimate_entity": "sensor.ix_estimate", "ev_soc_limit_entity": "sensor.ix_target",
+            "ev_capacity_entity": "sensor.ix_capacity", "ev_current_limit_entity": "sensor.ix_current",
+            "ev_range_entity": "sensor.ix_range", "ev_vehicle_confirm_entity": "binary_sensor.ix_confirmed",
+            "ev_usable_capacity_kwh": 105.2, "ev_target_soc": 90.0,
+        }
+        control.option = lambda key: options[key] if key in options else module.DEFAULTS[key]
+
+        def sensor(value, unit, age):
+            return SimpleNamespace(
+                state=str(value), last_updated=now,
+                attributes={"unit_of_measurement": unit, "timestamp": (now - age).isoformat()},
+            )
+
+        measured = sensor(80, "%", timedelta(hours=9, minutes=28))
+        control.hass = SimpleNamespace(states={
+            "binary_sensor.ix_confirmed": SimpleNamespace(state="on"),
+            "sensor.ix_soc": measured,
+            "sensor.ix_estimate": sensor(80, "%", timedelta(minutes=3)),
+            "sensor.ix_target": sensor(80, "%", timedelta(hours=9)),
+            "sensor.ix_capacity": sensor(101000, "Wh", timedelta(hours=9)),
+            "sensor.ix_current": sensor(7, "A", timedelta(hours=9)),
+            "sensor.ix_range": sensor(394, "km", timedelta(hours=9)),
+        })
+        control._state = {}
+        control._store = SimpleNamespace(async_save=AsyncMock())
+        result = {}
+
+        self.assertEqual(await control._charging_budget(result, now, "suspendedevse", 17.443), 0)
+        self.assertEqual(result["target_soc"], 80)
+        self.assertEqual(result["vehicle_capacity_kwh"], 101)
+        self.assertEqual(result["vehicle_current_limit_a"], 7)
+        self.assertEqual(result["vehicle_range"], 394)
+        self.assertEqual(result["vehicle_soc_source"], "vehicle_estimate")
+        self.assertNotEqual(result["vehicle_soc_measured_at"], result["vehicle_soc_sampled_at"])
+
+        measured.state = "79"
+        measured.attributes["timestamp"] = now.isoformat()
+        result = {}
+        self.assertAlmostEqual(await control._charging_budget(result, now, "charging", 17.443), 101 / 90)
+        self.assertEqual(result["vehicle_soc_source"], "measured")
 
     def test_partial_prices_keep_discharge_interlock_and_report_shortfall(self):
         now = datetime(2026, 12, 21, 22, tzinfo=timezone.utc)

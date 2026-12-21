@@ -69,9 +69,12 @@ DASHBOARD_ENTITY_OBJECT_IDS = {
     ),
     "switch.ev_control_enabled": "home_energy_control_smart_ev_charging",
     "number.ev_target_energy": "home_energy_control_ev_target_energy",
+    "number.ev_target_soc": "home_energy_control_ev_target_soc",
     "number.ev_departure_hour": "home_energy_control_ev_departure_hour",
     "number.ev_max_current": "home_energy_control_ev_max_current",
     "number.ev_circuit_max_current": "home_energy_control_ev_circuit_max_current",
+    "select.ev_target_mode": "home_energy_control_ev_target_mode",
+    "select.ev_departure_mode": "home_energy_control_ev_departure_mode",
     "sensor.ev_charge_plan": "home_energy_control_ev_charge_plan",
     "sensor.managed_ev_power": "home_energy_control_managed_ev_power",
     "sensor.ev_applied_current": "home_energy_control_ev_applied_current",
@@ -140,7 +143,21 @@ CONF_EV_FORECAST_MODE = "ev_forecast_mode"
 CONF_EV_CONTROL_DEVICE = "ev_control_device"
 CONF_EV_CONTROL_ENABLED = "ev_control_enabled"
 CONF_EV_TARGET_ENERGY = "ev_target_energy_kwh"
+CONF_EV_TARGET_MODE = "ev_target_mode"
+CONF_EV_TARGET_SOC = "ev_target_soc"
+CONF_EV_SOC_ENTITY = "ev_soc_entity"
+CONF_EV_SOC_ESTIMATE_ENTITY = "ev_soc_estimate_entity"
+CONF_EV_SOC_LIMIT_ENTITY = "ev_soc_limit_entity"
+CONF_EV_CAPACITY_ENTITY = "ev_capacity_entity"
+CONF_EV_CURRENT_LIMIT_ENTITY = "ev_current_limit_entity"
+CONF_EV_RANGE_ENTITY = "ev_range_entity"
+CONF_EV_USABLE_CAPACITY_KWH = "ev_usable_capacity_kwh"
+CONF_EV_VEHICLE_CONFIRM_ENTITY = "ev_vehicle_confirm_entity"
 CONF_EV_DEPARTURE_HOUR = "ev_departure_hour"
+CONF_EV_DEPARTURE_MODE = "ev_departure_mode"
+CONF_EV_DEPARTURE_ENTITY = "ev_departure_entity"
+EV_TARGET_MODES = ("vehicle_limit", "vehicle_soc", "session_energy")
+EV_DEPARTURE_MODES = ("no_deadline", "one_off", "daily")
 CONF_EV_MAX_CURRENT = "ev_max_current_a"
 CONF_EV_CIRCUIT_MAX_CURRENT = "ev_circuit_max_current_a"
 CONF_EV_POWER_ENTITY = "ev_power_entity"
@@ -288,7 +305,19 @@ DEFAULTS = {
     CONF_EV_CONTROL_DEVICE: "",
     CONF_EV_CONTROL_ENABLED: False,
     CONF_EV_TARGET_ENERGY: 20.0,
+    CONF_EV_TARGET_MODE: "vehicle_limit",
+    CONF_EV_TARGET_SOC: 80.0,
+    CONF_EV_SOC_ENTITY: "",
+    CONF_EV_SOC_ESTIMATE_ENTITY: "",
+    CONF_EV_SOC_LIMIT_ENTITY: "",
+    CONF_EV_CAPACITY_ENTITY: "",
+    CONF_EV_CURRENT_LIMIT_ENTITY: "",
+    CONF_EV_RANGE_ENTITY: "",
+    CONF_EV_USABLE_CAPACITY_KWH: 0.0,
+    CONF_EV_VEHICLE_CONFIRM_ENTITY: "",
     CONF_EV_DEPARTURE_HOUR: 7.0,
+    CONF_EV_DEPARTURE_MODE: "no_deadline",
+    CONF_EV_DEPARTURE_ENTITY: "",
     CONF_EV_MAX_CURRENT: 32.0,
     CONF_EV_CIRCUIT_MAX_CURRENT: 25.0,
     CONF_EV_POWER_ENTITY: "",

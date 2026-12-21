@@ -51,6 +51,7 @@ Keep the official Pylontech backend. A negative signed reference commands chargi
 ### Further reading
 
 - [Site commissioning and OCPP](docs/site-commissioning.md)
+- [EV targets, departures and BMW CarData](docs/ev-vehicle-and-departure.md)
 - [Dashboard setup](dashboards/README.md)
 - [Comparison with evcc](docs/evcc-comparison.md)
 - [Release notes](RELEASE_NOTES.md)

@@ -27,8 +27,20 @@
           "ev_forecast_mode": "EV forecast mode",
           "ev_control_device": "EV Charger OCPP identifier",
           "ev_control_enabled": "Smart EV charging",
-          "ev_target_energy_kwh": "EV energy target (kWh)",
-          "ev_departure_hour": "EV local departure hour (0–23)",
+          "ev_target_mode": "EV Charger target type",
+          "ev_target_energy_kwh": "Optional session energy budget (kWh)",
+          "ev_target_soc": "Target vehicle state of charge (%)",
+          "ev_soc_entity": "Measured vehicle state-of-charge sensor entity ID",
+          "ev_soc_estimate_entity": "Optional vehicle-reported state-of-charge estimate sensor",
+          "ev_soc_limit_entity": "Optional vehicle charge limit sensor",
+          "ev_capacity_entity": "Optional usable vehicle battery capacity sensor",
+          "ev_current_limit_entity": "Optional vehicle AC current limit sensor",
+          "ev_range_entity": "Optional vehicle remaining range sensor",
+          "ev_usable_capacity_kwh": "Usable EV battery capacity (kWh)",
+          "ev_vehicle_confirm_entity": "Confirmed vehicle binary sensor or input boolean",
+          "ev_departure_mode": "EV Charger departure plan",
+          "ev_departure_entity": "One-off departure date and time entity ID",
+          "ev_departure_hour": "Daily local departure hour (legacy)",
           "ev_max_current_a": "EV Charger session limit per phase (A)",
           "ev_circuit_max_current_a": "EV Charger circuit limit per phase (A)",
           "ev_power_entity": "EV charger power sensor entity",
@@ -121,6 +133,10 @@
       "legacy_entry_ambiguous": "The setup flow needs exactly one previous integration entry to import settings."
     },
     "error": {
+      "vehicle_soc_sensor_required": "Enter a sensor that reports the vehicle's measured state of charge.",
+      "vehicle_capacity_required": "Enter the EV battery's usable capacity in kWh.",
+      "vehicle_confirmation_required": "Enter a Home Assistant binary sensor or helper that confirms this vehicle at the charger.",
+      "departure_entity_required": "Enter the Home Assistant date and time entity for the one-off departure.",
       "invalid_entity_domain": "Enter a Home Assistant entity ID with the expected domain.",
       "duplicate_ocpp_entity": "Choose a separate entity for each charger.",
       "ocpp_connector_required": "Enter the primary OCPP connector status or active import-power entity.",
@@ -162,8 +178,20 @@
           "ev_forecast_mode": "EV forecast mode",
           "ev_control_device": "EV Charger OCPP identifier",
           "ev_control_enabled": "Smart EV charging",
-          "ev_target_energy_kwh": "EV energy target (kWh)",
-          "ev_departure_hour": "EV local departure hour (0–23)",
+          "ev_target_mode": "EV Charger target type",
+          "ev_target_energy_kwh": "Optional session energy budget (kWh)",
+          "ev_target_soc": "Target vehicle state of charge (%)",
+          "ev_soc_entity": "Measured vehicle state-of-charge sensor entity ID",
+          "ev_soc_estimate_entity": "Optional vehicle-reported state-of-charge estimate sensor",
+          "ev_soc_limit_entity": "Optional vehicle charge limit sensor",
+          "ev_capacity_entity": "Optional usable vehicle battery capacity sensor",
+          "ev_current_limit_entity": "Optional vehicle AC current limit sensor",
+          "ev_range_entity": "Optional vehicle remaining range sensor",
+          "ev_usable_capacity_kwh": "Usable EV battery capacity (kWh)",
+          "ev_vehicle_confirm_entity": "Confirmed vehicle binary sensor or input boolean",
+          "ev_departure_mode": "EV Charger departure plan",
+          "ev_departure_entity": "One-off departure date and time entity ID",
+          "ev_departure_hour": "Daily local departure hour (legacy)",
           "ev_max_current_a": "EV Charger session limit per phase (A)",
           "ev_circuit_max_current_a": "EV Charger circuit limit per phase (A)",
           "ev_power_entity": "EV charger power sensor entity",
@@ -371,6 +399,22 @@
       "battery_circuit_rating": {"name": "Battery circuit rating"},
       "load_forecast_mode": {"name": "Load forecast mode"},
       "ev_forecast_mode": {"name": "EV forecast mode"},
+      "ev_target_mode": {
+        "name": "EV Charger target type",
+        "state": {
+          "vehicle_limit": "Vehicle limit (charge when available)",
+          "vehicle_soc": "Vehicle state of charge",
+          "session_energy": "Session energy"
+        }
+      },
+      "ev_departure_mode": {
+        "name": "EV Charger departure plan",
+        "state": {
+          "no_deadline": "No departure set",
+          "one_off": "One-off date and time",
+          "daily": "Daily hour (legacy)"
+        }
+      },
       "solar_forecast_source": {"name": "Solar forecast source"},
       "strategy_profile": {
         "name": "Strategy profile"
@@ -397,7 +441,8 @@
       "heat_pump_forecast_enabled": {"name": "Heat pump forecast"}
     },
     "number": {
-      "ev_target_energy": {"name": "EV energy target"},
+      "ev_target_energy": {"name": "EV session energy"},
+      "ev_target_soc": {"name": "EV target state of charge"},
       "ev_departure_hour": {"name": "EV departure hour"},
       "ev_max_current": {"name": "EV Charger session limit"},
       "ev_circuit_max_current": {"name": "EV Charger circuit limit"},
