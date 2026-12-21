@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 
 from .electrical import NOMINAL_PHASE_VOLTAGE_V
 
 MIN_CHARGE_A = 6
+MAX_CHARGE_A = 32
 METER_MARGIN_A = 5
 PRICE_TOLERANCE = 0.01
 DELIVERY_FACTOR = 0.9
+# Leave part of the unpriced period free for loads and battery dispatch that
+# may reduce usable charging time after the next forecast arrives.
+UNPRICED_TIME_FACTOR = 0.75
+MIN_PARTIAL_CHARGE_TIME = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -27,6 +32,17 @@ class ChargeSlot:
             "start": self.start.isoformat(), "end": self.end.isoformat(),
             "price": self.price, "amps": self.amps, "expected_kwh": round(self.expected_kwh, 3),
         }
+
+
+def estimate_unpriced_energy_kwh(
+    priced_until: datetime, deadline: datetime, amps: int,
+) -> float:
+    """Estimate delivery after the tariff horizon with a downtime allowance."""
+    if amps < MIN_CHARGE_A:
+        return 0.0
+    hours = max((deadline.timestamp() - priced_until.timestamp()) / 3600, 0)
+    expected_kw = amps * 3 * NOMINAL_PHASE_VOLTAGE_V / 1000 * DELIVERY_FACTOR
+    return expected_kw * hours * UNPRICED_TIME_FACTOR
 
 
 def charger_headroom(
@@ -60,7 +76,8 @@ def charger_headroom(
 
 def select_charge_slots(
     rows: list[dict], now: datetime, deadline: datetime, remaining_kwh: float,
-    fuse_amps: float, maximum_amps: int, heat_pump_peak_w: float = 0,
+    fuse_amps: float, maximum_amps: int, heat_pump_peak_w: float = 0, *,
+    trim_last_slot: bool = False,
 ) -> list[ChargeSlot]:
     """Use the lowest feasible prices before departure, including battery reservations."""
     candidates = []
@@ -106,6 +123,15 @@ def select_charge_slots(
     for slot in sorted(comparable, key=lambda slot: slot.start):
         if remaining_kwh <= 0:
             break
+        if trim_last_slot and remaining_kwh < slot.expected_kwh:
+            start = max(now, slot.start)
+            duration = slot.end - start
+            needed = duration * (remaining_kwh / slot.expected_kwh)
+            used = min(duration, max(needed, MIN_PARTIAL_CHARGE_TIME))
+            slot = replace(
+                slot, start=start, end=start + used,
+                expected_kwh=slot.expected_kwh * (used / duration),
+            )
         selected.append(slot)
         remaining_kwh -= slot.expected_kwh
     return sorted(selected, key=lambda slot: slot.start)

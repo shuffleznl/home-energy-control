@@ -30,7 +30,7 @@ class NamespaceUpgradeTests(unittest.IsolatedAsyncioTestCase):
             options={
                 "solar_input_enabled": False,
                 "ev_max_current_a": 16,
-                "ocpp_primary_status": "sensor.webasto_status_connector",
+                "ocpp_primary_status": "sensor.ev_charger_status_connector",
             },
             disabled_by="user",
         )
@@ -56,7 +56,7 @@ class NamespaceUpgradeTests(unittest.IsolatedAsyncioTestCase):
             "solar_input_enabled": False,
             "ev_max_current_a": 16,
             "heat_pump_power_entity": "sensor.pomp_mp_electrical_input",
-            "ocpp_primary_status": "sensor.webasto_status_connector",
+            "ocpp_primary_status": "sensor.ev_charger_status_connector",
         })
         self.assertTrue(self.legacy.data["control_enabled"])
 
@@ -67,7 +67,7 @@ class NamespaceUpgradeTests(unittest.IsolatedAsyncioTestCase):
 
 
 class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
-    def test_webasto_reserves_the_tightest_phase_and_battery_charge(self):
+    def test_ev_charger_reserves_the_tightest_phase_and_battery_charge(self):
         phases = [(21, 4830, 230), (30, 6900, 230), (19, 4370, 230)]
         amps = ev_control.charger_headroom(
             phases, [12, 12, 12], 40, 32, battery_w=-3450, planned_charge_w=6900,
@@ -78,7 +78,7 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(amps, 0)
 
-    def test_webasto_uses_the_cheapest_feasible_non_overlap_window(self):
+    def test_ev_charger_uses_the_cheapest_feasible_non_overlap_window(self):
         start = datetime(2026, 12, 19, 23, tzinfo=timezone.utc)
         rows = []
         for index, (action, price) in enumerate((
@@ -152,7 +152,132 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
         planned = ev_control.select_charge_slots(rows, start, start + timedelta(hours=4), 16, 40, 14)
         self.assertEqual([slot.price for slot in planned], [0.30273, 0.28267])
 
-    def test_webasto_profile_has_a_zero_current_tail(self):
+    async def test_partial_prices_start_early_only_for_required_energy(self):
+        now = datetime(2026, 12, 21, 22, tzinfo=timezone.utc)
+        priced_until = now + timedelta(hours=1)
+        rows = [{
+            "start": now.isoformat(), "end": priced_until.isoformat(), "action": "idle",
+            "buy_price": 0.30, "target_power_w": 0, "load_p90_w": 3500,
+        }]
+        options = {
+            "ocpp_primary_status": "sensor.connector",
+            "battery_power_entity": "sensor.battery_power",
+            "ev_departure_hour": 0,
+            "ev_target_energy_kwh": 10,
+            "ev_max_current_a": 16,
+            "ev_circuit_max_current_a": 25,
+            "grid_connection_rating": "3x40 A",
+            "heat_pump_priority_power_w": 2300,
+        }
+        control = object.__new__(ev_control.EvChargeController)
+        control.option = options.__getitem__
+        control.hass = SimpleNamespace(states={
+            "sensor.connector": SimpleNamespace(state="preparing"),
+            "sensor.battery_power": SimpleNamespace(state="0", last_reported=now),
+        })
+        control.coordinator = SimpleNamespace(
+            _heat_pump_priority_reserve_w=lambda: 2300,
+            data={"action": "idle", "updated_at": now.isoformat(), "attributes": {"dispatch_plan": rows}},
+            update_interval=timedelta(minutes=5),
+        )
+        control._configuration = AsyncMock(side_effect=["[0,0,0]", "12000", "[0,0,0]"])
+        control._last_energy_at = None
+        control._headroom_samples = ev_control.deque()
+        control._phase_readings = Mock(return_value=[(14, 3220, 230), (8, 1840, 230), (10, 2300, 230)])
+        control._delivered_energy = AsyncMock(side_effect=[4, 8])
+        control._apply_limit = AsyncMock()
+
+        with patch.object(ev_control.dt_util, "as_local", side_effect=lambda ts: ts):
+            early = await control._plan_and_apply("ev_charger", now)
+            defer = await control._plan_and_apply("ev_charger", now + timedelta(seconds=12))
+
+        self.assertEqual(early["status"], "charging")
+        self.assertEqual(early["configured_max_a"], 16)
+        self.assertEqual(early["prices_available_until"], priced_until.isoformat())
+        self.assertAlmostEqual(early["unpriced_capacity_kwh"], 5.123, places=3)
+        self.assertAlmostEqual(early["needed_in_priced_slots_kwh"], 0.877, places=3)
+        self.assertLess(datetime.fromisoformat(early["windows"][0]["end"]), priced_until)
+        self.assertAlmostEqual(early["planned_kwh"], early["needed_in_priced_slots_kwh"], places=3)
+        control._apply_limit.assert_any_await("ev_charger", 11, now)
+        self.assertEqual(defer["status"], "waiting_for_prices")
+        self.assertEqual(defer["windows"], [])
+        self.assertEqual(defer["shortfall_kwh"], 0)
+        control._apply_limit.assert_awaited_with("ev_charger", 0, now + timedelta(seconds=12))
+
+    async def test_ev_circuit_limit_updates_the_plan_and_command(self):
+        now = datetime(2026, 12, 21, 22, 30, tzinfo=timezone.utc)
+        end = now + timedelta(minutes=30)
+        options = {
+            "ocpp_primary_status": "sensor.connector",
+            "battery_power_entity": "sensor.battery_power",
+            "ev_departure_hour": 23,
+            "ev_target_energy_kwh": 60,
+            "ev_max_current_a": 32,
+            "grid_connection_rating": "3x40 A",
+            "heat_pump_priority_power_w": 0,
+        }
+        control = object.__new__(ev_control.EvChargeController)
+        control.option = lambda key: options[key] if key in options else module.DEFAULTS[key]
+        control.hass = SimpleNamespace(states={
+            "sensor.connector": SimpleNamespace(state="preparing"),
+            "sensor.battery_power": SimpleNamespace(state="0", last_reported=now),
+        })
+        control.coordinator = SimpleNamespace(
+            _heat_pump_priority_reserve_w=lambda: 0,
+            data={
+                "action": "idle", "updated_at": now.isoformat(),
+                "attributes": {"dispatch_plan": [{
+                    "start": now.isoformat(), "end": end.isoformat(), "action": "idle",
+                    "buy_price": 0.30, "target_power_w": 0, "load_p90_w": 0,
+                }]},
+            },
+            update_interval=timedelta(minutes=5),
+        )
+        control._configuration = AsyncMock(side_effect=["[0,0,0]", "12000", "[0,0,0]", "[0,0,0]"])
+        control._last_energy_at = None
+        control._headroom_samples = ev_control.deque()
+        control._phase_readings = Mock(return_value=[(0, 0, 230)] * 3)
+        control._delivered_energy = AsyncMock(return_value=0)
+        control._apply_limit = AsyncMock()
+
+        with patch.object(ev_control.dt_util, "as_local", side_effect=lambda ts: ts):
+            current = await control._plan_and_apply("ev-primary", now)
+            options["ev_circuit_max_current_a"] = 32
+            upgraded = await control._plan_and_apply("ev-primary", now + timedelta(seconds=12))
+            options["ev_max_current_a"] = 16
+            lower_session = await control._plan_and_apply("ev-primary", now + timedelta(seconds=24))
+
+        for result, limit, offset in ((current, 25, 0), (upgraded, 32, 12), (lower_session, 16, 24)):
+            self.assertEqual(result["configured_max_a"], limit)
+            self.assertEqual(result["windows"][0]["amps"], limit)
+            control._apply_limit.assert_any_await("ev-primary", limit, now + timedelta(seconds=offset))
+
+    def test_partial_prices_keep_discharge_interlock_and_report_shortfall(self):
+        now = datetime(2026, 12, 21, 22, tzinfo=timezone.utc)
+        priced_until = now + timedelta(minutes=15)
+        deadline = priced_until + timedelta(hours=1)
+        control = object.__new__(ev_control.EvChargeController)
+        control.coordinator = SimpleNamespace(_heat_pump_priority_reserve_w=lambda: 2300)
+        control.option = lambda key: 2300
+        control._headroom_samples = ev_control.deque()
+        rows = [{
+            "start": now.isoformat(), "end": priced_until.isoformat(), "action": "idle",
+            "buy_price": 0.32, "target_power_w": 0, "load_p90_w": 3500,
+        }]
+        result = {}
+
+        amps = control._scheduled_limit(
+            result, {"action": "idle"}, rows, now, deadline, 18, 27600, 16, 1400,
+            [(14, 3220, 230), (8, 1840, 230), (10, 2300, 230)], [0, 0, 0],
+            "charging",
+        )
+
+        self.assertEqual(amps, 0)
+        self.assertEqual(result["status"], "battery_discharging")
+        self.assertGreater(result["shortfall_kwh"], 0)
+        self.assertGreater(result["planned_kwh"], 0)
+
+    def test_ev_charger_profile_has_a_zero_current_tail(self):
         now = datetime.now(timezone.utc)
         profile = ev_control.charge_profile(now, 16)
         periods = profile["chargingSchedule"]["chargingSchedulePeriod"]
@@ -505,22 +630,22 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
         self.options.update(module.DEFAULTS | self.options)
         self.options.update({
             "ev_forecast_mode": "ocpp",
-            "ocpp_primary_power": "sensor.webasto_power",
-            "ocpp_primary_status": "sensor.webasto_status",
+            "ocpp_primary_power": "sensor.ev_charger_power",
+            "ocpp_primary_status": "sensor.ev_charger_status",
             "ocpp_visitor_power": "sensor.halo_power",
             "ocpp_visitor_status": "sensor.halo_status",
         })
         for name, value, attrs in (
-            ("webasto_power", "6.5", {"unit_of_measurement": "kW"}),
-            ("webasto_status", "Charging", {}),
+            ("ev_charger_power", "6.5", {"unit_of_measurement": "kW"}),
+            ("ev_charger_status", "Charging", {}),
             ("halo_power", "3500", {"unit_of_measurement": "W"}),
             ("halo_status", "Charging", {}),
         ):
             self.states[f"sensor.{name}"] = SimpleNamespace(state=value, attributes=attrs)
         self.assertEqual(self.coordinator._ev_measurement(), (10000, True, False))
-        self.states["sensor.webasto_power"].state = "unavailable"
+        self.states["sensor.ev_charger_power"].state = "unavailable"
         self.assertEqual(self.coordinator._ev_measurement(), (3500, True, False))
-        self.states["sensor.webasto_status"].state = "unavailable"
+        self.states["sensor.ev_charger_status"].state = "unavailable"
         self.assertEqual(self.coordinator._ev_measurement(), (3500, True, True))
         self.states["sensor.halo_status"].state = "Available"
         self.assertEqual(self.coordinator._ev_measurement(), (0, False, True))
@@ -533,12 +658,12 @@ class OfficialControlTests(unittest.IsolatedAsyncioTestCase):
             "sensor.pcc": {start: -1500, missing_pv: 3000},
             "sensor.battery": {start: -500, missing_pv: -500},
             "sensor.pv": {start: 4000},
-            "sensor.webasto_power": {start: 500},
+            "sensor.ev_charger_power": {start: 500},
             "sensor.halo_power": {},
         }
         rows = loader._join_demand(
             series, dict.fromkeys(("sensor.pcc", "sensor.battery", "sensor.pv"), 1.0),
-            ("sensor.webasto_power", "sensor.halo_power"), "",
+            ("sensor.ev_charger_power", "sensor.halo_power"), "",
         )
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0].load_w, 2000)

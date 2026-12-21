@@ -48,6 +48,7 @@ from .const import (
     CONF_ENABLE_PEAK_POWER,
     CONF_ENERGY_TAX_PER_KWH,
     CONF_EV_CHARGING_THRESHOLD_W,
+    CONF_EV_CIRCUIT_MAX_CURRENT,
     CONF_EV_CONTROL_DEVICE,
     CONF_EV_CONTROL_ENABLED,
     CONF_EV_DEPARTURE_HOUR,
@@ -147,6 +148,7 @@ from .const import (
     TERMINAL_SOC_MODES,
 )
 from .electrical import BATTERY_CIRCUIT_RATINGS, GRID_CONNECTION_RATINGS
+from .ev_schedule import MAX_CHARGE_A, MIN_CHARGE_A
 from .meter import (
     autodetect_shelly_total_active_power,
     autodetect_sma_pv_power,
@@ -322,7 +324,12 @@ def _schema(
                 vol.Coerce(int), vol.Range(min=0, max=23)
             ),
             vol.Optional(CONF_EV_MAX_CURRENT, default=data[CONF_EV_MAX_CURRENT]): vol.All(
-                vol.Coerce(int), vol.Range(min=6, max=32)
+                vol.Coerce(int), vol.Range(min=MIN_CHARGE_A, max=MAX_CHARGE_A)
+            ),
+            vol.Optional(
+                CONF_EV_CIRCUIT_MAX_CURRENT, default=data[CONF_EV_CIRCUIT_MAX_CURRENT]
+            ): vol.All(
+                vol.Coerce(int), vol.Range(min=MIN_CHARGE_A, max=MAX_CHARGE_A)
             ),
             vol.Optional(
                 CONF_EV_POWER_ENTITY, default=data[CONF_EV_POWER_ENTITY]

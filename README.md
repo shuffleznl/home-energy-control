@@ -52,6 +52,7 @@ Keep the official Pylontech backend. A negative signed reference commands chargi
 
 - [Site commissioning and OCPP](docs/site-commissioning.md)
 - [Dashboard setup](dashboards/README.md)
+- [Comparison with evcc](docs/evcc-comparison.md)
 - [Release notes](RELEASE_NOTES.md)
 
 ## Earlier load-forecast simulation

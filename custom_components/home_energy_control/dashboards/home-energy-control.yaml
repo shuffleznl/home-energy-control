@@ -4,148 +4,118 @@ views:
   path: overview
   icon: mdi:home-battery
   type: sections
-  max_columns: 3
+  max_columns: 2
   sections:
   - type: grid
-    column_span: 1
     cards:
     - type: heading
-      heading: Live power
-      icon: mdi:flash
-    - type: tile
-      entity: sensor.home_energy_control_grid_net_power
-      name: Net grid
+      heading: Power now
       icon: mdi:transmission-tower
-      color: blue
+    - type: markdown
+      entity_id:
+      - sensor.home_energy_control_grid_net_power
+      - sensor.home_energy_control_home_load_power
+      content: |-
+        {% set grid = states('sensor.home_energy_control_grid_net_power') | float(none) %}
+        {% set load = states('sensor.home_energy_control_home_load_power') | float(none) %}
+        {% if grid is number %}
+        ## {{ '%.2f' | format(grid | abs / 1000) }} kW {{ 'import' if grid > 25 else 'export' if grid < -25 else 'at grid' }}
+        {% else %}
+        ## Grid meter unavailable
+        {% endif %}
+        {% if load is number %}Site consumption · **{{ '%.2f' | format(load / 1000) }} kW**{% endif %}
     - type: tile
       entity: sensor.home_energy_control_solar_power
-      name: Solar
+      name: Solar generation
       icon: mdi:solar-power-variant
       color: amber
-    - type: tile
-      entity: sensor.home_energy_control_home_load_power
-      name: Home load
-      icon: mdi:home-lightning-bolt
-      color: deep-orange
+      grid_options:
+        columns: 6
+        rows: 1
     - type: tile
       entity: sensor.home_energy_control_measured_battery_power
-      name: Battery
-      icon: mdi:battery-charging
+      name: Battery power
+      icon: mdi:battery-charging-outline
       color: teal
-    - type: tile
-      entity: sensor.home_energy_control_ev_charger_power
-      name: EV charging
-      icon: mdi:ev-station
-      color: purple
-    - type: tile
-      entity: sensor.home_energy_control_grid_charge_headroom
-      name: Battery charging headroom
-      icon: mdi:gauge
-      color: blue
-    - type: history-graph
-      title: Site power · last 12 hours
-      hours_to_show: 12
-      entities:
-      - entity: sensor.home_energy_control_grid_net_power
-        name: Net grid
-      - entity: sensor.home_energy_control_solar_power
-        name: Solar
-      - entity: sensor.home_energy_control_home_load_power
-        name: Home load
+      grid_options:
+        columns: 6
+        rows: 1
   - type: grid
-    column_span: 1
     cards:
     - type: heading
-      heading: Battery dispatch
-      icon: mdi:battery-sync
-    - type: tile
-      entity: sensor.home_energy_control_battery_soc
-      name: State of charge
-      icon: mdi:battery-high
-      color: teal
-    - type: tile
-      entity: sensor.home_energy_control_decision
-      name: Current action
-      icon: mdi:battery-sync
-      color: teal
-    - type: tile
-      entity: sensor.home_energy_control_target_power
-      name: Requested power
-      icon: mdi:battery-arrow-up-down
-      color: teal
-    - type: tile
-      entity: switch.home_energy_control_automatic_control
-      name: Automatic control
+      heading: Battery & prices
+      icon: mdi:battery-clock-outline
       tap_action:
-        action: more-info
-      icon: mdi:auto-mode
-      color: teal
+        action: navigate
+        navigation_path: /home-energy-control/forecast
     - type: markdown
-      content: |-
-        {% set reason = state_attr('sensor.home_energy_control_decision', 'reason') %}
-        {% set error = state_attr('sensor.home_energy_control_decision', 'apply_error') %}
-        {% set blocked = state_attr('sensor.home_energy_control_decision', 'control_blocked_reason') %}
-        {% if blocked %}**Control paused** · {{ blocked }}
-        {% elif error %}**Control error** · {{ error }}
-        {% elif reason %}{{ reason }}
-        {% else %}Waiting for the first update.
-        {% endif %}
       entity_id:
       - sensor.home_energy_control_decision
-    - type: history-graph
-      title: Battery response · last 12 hours
-      hours_to_show: 12
-      entities:
-      - entity: sensor.home_energy_control_measured_battery_power
-        name: Measured
-      - entity: sensor.home_energy_control_target_power
-        name: Requested magnitude
-  - type: grid
-    column_span: 1
-    cards:
-    - type: heading
-      heading: Today's outlook
-      icon: mdi:calendar-today
-    - type: tile
-      entity: sensor.home_energy_control_current_price
-      name: Import price
-      icon: mdi:currency-eur
-      color: indigo
-    - type: tile
-      entity: sensor.home_energy_control_estimated_savings_today
-      name: Modeled savings today
-      icon: mdi:chart-line
-      color: teal
+      - sensor.home_energy_control_current_price
+      - sensor.home_energy_control_battery_soc
+      - sensor.home_energy_control_measured_battery_power
+      content: |-
+        {% set price = states('sensor.home_energy_control_current_price') | float(none) %}
+        {% set soc = states('sensor.home_energy_control_battery_soc') | float(none) %}
+        {% set currency = state_attr('sensor.home_energy_control_decision', 'currency') or 'EUR' %}
+        {% set action = states('sensor.home_energy_control_decision') %}
+        {% set battery = states('sensor.home_energy_control_measured_battery_power') | float(none) %}
+        {% set flow = 'Power unavailable' if battery is not number else 'Discharging' if battery > 100 else 'Charging' if battery < -100 else 'Idle' %}
+        {% set issue = state_attr('sensor.home_energy_control_decision', 'control_blocked_reason')
+          or state_attr('sensor.home_energy_control_decision', 'apply_error') %}
+        {% if soc is number %}
+        ## {{ soc | round(0) | int }}% · {{ flow }}
+        {% else %}
+        ## Battery SOC unavailable
+        {% endif %}
+        {% if price is number %}Grid price · **{{ '%.3f' | format(price) }} {{ currency }}/kWh**{% endif %}
+        {% if flow == 'Idle' and action in ['charge', 'discharge'] %}
+
+        Dispatch requesting {{ action }}.
+        {% endif %}
+        {% if issue %}
+
+        **Control alert** · {{ issue }}
+        {% endif %}
     - type: tile
       entity: sensor.home_energy_control_next_charge_slot
       name: Next charge
+      color: teal
+      grid_options:
+        columns: 6
+        rows: 1
     - type: tile
       entity: sensor.home_energy_control_next_discharge_slot
       name: Next discharge
-    - type: energy-distribution
-      title: Energy today
-      link_dashboard: true
+      color: indigo
+      grid_options:
+        columns: 6
+        rows: 1
   - type: grid
-    column_span: 1
     cards:
     - type: heading
-      heading: EV charging
+      heading: EV Charger
       icon: mdi:ev-station
       tap_action:
         action: navigate
         navigation_path: /home-energy-control/ev
-    - type: entities
-      entities:
-      - entity: sensor.home_energy_control_ev_charge_plan
-        name: Schedule status
-      - type: attribute
-        entity: sensor.home_energy_control_ev_charge_plan
-        attribute: remaining_kwh
-        name: Energy still needed (kWh)
-      - entity: sensor.home_energy_control_ev_applied_current
-        name: Webasto current limit
+    - type: markdown
+      entity_id:
+      - sensor.home_energy_control_ev_charge_plan
+      - sensor.home_energy_control_managed_ev_power
+      - sensor.home_energy_control_ev_charger_power
+      content: |-
+        {% set plan = 'sensor.home_energy_control_ev_charge_plan' %}
+        {% set managed = states('sensor.home_energy_control_managed_ev_power') | float(none) %}
+        {% set power = managed if managed is number else states('sensor.home_energy_control_ev_charger_power') | float(none) %}
+        {% set left = state_attr(plan, 'remaining_kwh') %}
+        {% set deadline = as_datetime(state_attr(plan, 'deadline'), none) %}
+        {% set status = states(plan) %}
+        {% set status_labels = {'charging': 'Charging', 'waiting_for_cheaper_window': 'Waiting for cheaper power', 'awaiting_vehicle': 'Waiting for vehicle', 'target_reached': 'Target reached', 'disabled': 'Smart charging off', 'awaiting_meter_or_charger': 'Waiting for meter or charger', 'phase_headroom': 'Waiting for phase headroom', 'battery_discharging': 'Battery is discharging', 'control_unavailable': 'Control unavailable', 'waiting_for_prices': 'Waiting for prices', 'no_feasible_window': 'No feasible window', 'configure_ev_charger': 'Charger setup required'} %}
+        ## {{ '%.2f kW' | format(power / 1000) if power is number else 'Power unavailable' }}
+
+        {{ status_labels.get(status, 'Waiting for charging data') }}{% if left is number and deadline %} · **{{ '%.1f' | format(left) }} kWh** left by **{{ as_local(deadline).strftime('%a %H:%M') }}**{% endif %}
   - type: grid
-    column_span: 1
     cards:
     - type: heading
       heading: Heat pump
@@ -154,44 +124,144 @@ views:
         action: navigate
         navigation_path: /home-energy-control/heat-pump
     - type: markdown
-      title: Electrical input
       content: |-
-        {% set meter = state_attr('sensor.home_energy_control_decision', 'heat_pump_power_entity') %}
-        {% if meter %}{{ states(meter, with_unit=true) }}{% else %}Choose a heat-pump meter in the integration options.{% endif %}
-    - type: entities
+        {% set decision = 'sensor.home_energy_control_decision' %}
+        {% set meter = state_attr(decision, 'heat_pump_power_entity') %}
+        {% set forecast = state_attr(decision, 'heat_pump_forecast_kwh') %}
+        {% if meter and has_value(meter) %}
+        ## {{ states(meter, with_unit=true) }}
+        Live electrical input{% if forecast is number %} · **{{ '%.1f' | format(forecast) }} kWh** forecast{% endif %}
+        {% elif meter %}
+        ## Meter unavailable
+        {% else %}
+        ## No power meter configured
+        {% endif %}
+  - type: grid
+    cards:
+    - type: energy-distribution
+      title: Energy today
+      link_dashboard: true
+  - type: grid
+    cards:
+    - type: history-graph
+      title: Site demand and grid · 12 hours
+      hours_to_show: 12
       entities:
-      - type: attribute
-        entity: sensor.home_energy_control_decision
-        attribute: heat_pump_forecast_kwh
-        name: Forecast input (kWh)
+      - entity: sensor.home_energy_control_home_load_power
+        name: Site load
+      - entity: sensor.home_energy_control_grid_net_power
+        name: Net grid
+      - entity: sensor.home_energy_control_solar_power
+        name: Solar
 - title: Battery & prices
   path: forecast
   icon: mdi:chart-timeline-variant
   type: sections
-  max_columns: 3
+  max_columns: 2
   sections:
   - type: grid
-    column_span: 2
     cards:
     - type: heading
-      heading: Rolling dispatch plan
-      icon: mdi:calendar-clock
+      heading: Battery dispatch
+      icon: mdi:battery-clock-outline
     - type: markdown
+      entity_id:
+      - sensor.home_energy_control_decision
+      - sensor.home_energy_control_price_plan
       content: |-
+        {% set decision = 'sensor.home_energy_control_decision' %}
         {% set rows = state_attr('sensor.home_energy_control_price_plan', 'dispatch_plan') or [] %}
-        {% if rows | length %}
-        | Starts | Battery | Load | PV | Buy |
-        |:--|:--|--:|--:|--:|
-        {% for row in rows[:16] -%}
-        | {{ as_local(as_datetime(row.start)).strftime('%a %H:%M') }} | {{ row.action | capitalize }}{% if row.target_power_w > 0 %} {{ (row.target_power_w / 1000) | round(1) }} kW{% endif %} | {{ (row.load_power_w / 1000) | round(1) }} kW | {{ (row.solar_power_w / 1000) | round(1) }} kW | {{ row.buy_price | round(3) }} |
+        {% set error = state_attr(decision, 'control_blocked_reason') or state_attr(decision, 'apply_error') %}
+        {% set reason = state_attr(decision, 'reason') %}
+        {% set start = namespace(windows=[]) %}
+        {% for row in rows if row.action in ['charge', 'discharge'] %}
+          {% set previous = start.windows[-1] if start.windows else none %}
+          {% if previous and previous.action == row.action and previous.end == row.start %}
+            {% set start.windows = start.windows[:-1] + [dict(action=row.action, start=previous.start, end=row.end, energy=previous.energy + row.energy_kwh | abs)] %}
+          {% else %}
+            {% set start.windows = start.windows + [dict(action=row.action, start=row.start, end=row.end, energy=row.energy_kwh | abs)] %}
+          {% endif %}
         {% endfor %}
+        {% if error %}**Control alert** · {{ error }}
 
-        Showing {{ [rows | length, 16] | min }} of {{ rows | length }} intervals. Buy prices per kWh.
-        {% else %}
-        Waiting for a dispatch plan.
         {% endif %}
+        {% if start.windows %}
+        | Window | Action | Energy |
+        |:--|:--|--:|
+        {% for row in start.windows[:6] -%}
+        | {{ as_local(as_datetime(row.start)).strftime('%a %H:%M') }}–{{ as_local(as_datetime(row.end)).strftime('%H:%M') }} | {{ row.action | capitalize }} | {{ '%.2f' | format(row.energy) }} kWh |
+        {% endfor %}
+        {% elif rows %}
+        **No battery windows in the current plan.**
+        {% else %}
+        Waiting for a battery plan.
+        {% endif %}
+        {% if reason %}
+
+        {{ reason | replace('_', ' ') }}
+        {% endif %}
+    - type: tile
+      entity: switch.home_energy_control_automatic_control
+      name: Auto dispatch
+      color: teal
+      tap_action:
+        action: more-info
+    - type: tile
+      entity: sensor.home_energy_control_grid_charge_headroom
+      name: Charge headroom
+      color: blue
+  - type: grid
+    cards:
+    - type: heading
+      heading: Tariff outlook
+      icon: mdi:currency-eur
+    - type: markdown
       entity_id:
       - sensor.home_energy_control_price_plan
+      content: |-
+        {% set plan = 'sensor.home_energy_control_price_plan' %}
+        {% set prices = state_attr(plan, 'price_slots') or [] %}
+        {% set currency = state_attr(plan, 'currency') or 'EUR' %}
+        {% if prices %}
+        {% set low = prices | min(attribute='buy_price') %}
+        {% set high = prices | max(attribute='buy_price') %}
+        **Cheapest** {{ '%.3f' | format(low.buy_price) }} · {{ as_local(as_datetime(low.start)).strftime('%a %H:%M') }}
+
+        **Peak** {{ '%.3f' | format(high.buy_price) }} · {{ as_local(as_datetime(high.start)).strftime('%a %H:%M') }}
+
+        | Next intervals | Buy | Sell |
+        |:--|--:|--:|
+        {% for row in prices[:8] -%}
+        | {{ as_local(as_datetime(row.start)).strftime('%a %H:%M') }} | {{ '%.3f' | format(row.buy_price) }} | {{ '%.3f' | format(row.sell_price) }} |
+        {% endfor %}
+
+        {{ currency }}/kWh · Published through {{ as_local(as_datetime(prices[-1].end)).strftime('%a %H:%M') }}
+        {% else %}
+        Waiting for tariff data.
+        {% endif %}
+    - type: tile
+      entity: sensor.home_energy_control_estimated_savings_today
+      name: Modeled savings today
+      color: teal
+    - type: tile
+      entity: sensor.home_energy_control_modeled_cycle_cost
+      name: Modeled wear
+      color: amber
+  - type: grid
+    cards:
+    - type: history-graph
+      title: Battery response · 12 hours
+      hours_to_show: 12
+      entities:
+      - entity: sensor.home_energy_control_measured_battery_power
+        name: Measured
+      - entity: sensor.home_energy_control_target_power
+        name: Requested magnitude
+  - type: grid
+    cards:
+    - type: heading
+      heading: Forecast totals
+      icon: mdi:chart-bar
     - type: tile
       entity: sensor.home_energy_control_forecast_load_power
       name: Next interval · load
@@ -205,7 +275,6 @@ views:
       entity: sensor.home_energy_control_forecast_solar_energy
       name: Horizon · solar
   - type: grid
-    column_span: 1
     cards:
     - type: heading
       heading: Cost and battery use
@@ -216,9 +285,6 @@ views:
     - type: tile
       entity: sensor.home_energy_control_optimized_grid_cost
       name: Modeled cost with dispatch
-    - type: tile
-      entity: sensor.home_energy_control_modeled_cycle_cost
-      name: Modeled wear
     - type: tile
       entity: sensor.home_energy_control_planned_equivalent_full_cycles
       name: Planned cycles
@@ -273,43 +339,130 @@ views:
         entity: sensor.home_energy_control_decision
         attribute: solar_forecast_source
         name: PV model
-- title: EV charging
+- title: EV Charger
   path: ev
   icon: mdi:ev-station
   type: sections
-  max_columns: 3
+  max_columns: 2
   sections:
   - type: grid
-    column_span: 1
+    cards:
+    - type: heading
+      heading: Charging session
+      icon: mdi:ev-station
+    - type: markdown
+      entity_id:
+      - sensor.home_energy_control_ev_charge_plan
+      - switch.home_energy_control_smart_ev_charging
+      content: |-
+        {% set plan = 'sensor.home_energy_control_ev_charge_plan' %}
+        {% set delivered = state_attr(plan, 'delivered_kwh') %}
+        {% set target = state_attr(plan, 'target_kwh') %}
+        {% set currents = state_attr(plan, 'phase_currents_a') %}
+        {% set ceiling = state_attr(plan, 'configured_max_a') %}
+        {% set connector = state_attr(plan, 'charger_status') %}
+        {% if delivered is number and target is number and target > 0 %}
+        ## {{ '%.1f' | format(delivered) }} / {{ '%.1f' | format(target) }} kWh
+
+        {% set percent = ([delivered / target, 1] | min * 100) | round(0) | int %}
+        {% set blocks = (percent / 10) | round(0) | int %}
+        **{{ '▰' * blocks }}{{ '▱' * (10 - blocks) }}** · {{ percent }}% of session target
+        {% elif is_state('switch.home_energy_control_smart_ev_charging', 'on') %}
+        ## Waiting for a session estimate
+        {% else %}
+        ## Smart charging off
+        {% endif %}
+        {% if currents %}
+
+        **L1 / L2 / L3** · {{ currents | join(' / ') }} A
+        {% elif connector %}
+
+        **Connector** · {{ connector | replace('_', ' ') | capitalize }}
+        {% endif %}
+        {% if ceiling is number %}
+
+        **Configured ceiling** · {{ ceiling }} A per phase
+        {% endif %}
+    - type: tile
+      entity: sensor.home_energy_control_managed_ev_power
+      name: EV Charger power
+      color: indigo
+      grid_options:
+        columns: 6
+        rows: 1
+    - type: tile
+      entity: sensor.home_energy_control_ev_applied_current
+      name: Applied limit
+      color: blue
+      grid_options:
+        columns: 6
+        rows: 1
+  - type: grid
+    cards:
+    - type: heading
+      heading: Departure plan
+      icon: mdi:calendar-clock
+    - type: markdown
+      entity_id:
+      - sensor.home_energy_control_ev_charge_plan
+      - sensor.home_energy_control_price_plan
+      content: |-
+        {% set plan = 'sensor.home_energy_control_ev_charge_plan' %}
+        {% set windows = state_attr(plan, 'windows') or [] %}
+        {% set deadline = as_datetime(state_attr(plan, 'deadline'), none) %}
+        {% set error = state_attr(plan, 'error') %}
+        {% set shortfall = state_attr(plan, 'shortfall_kwh') %}
+        {% set planned = state_attr(plan, 'planned_kwh') %}
+        {% set priced_until = as_datetime(state_attr(plan, 'prices_available_until'), none) %}
+        {% set later = state_attr(plan, 'unpriced_capacity_kwh') %}
+        {% set needed = state_attr(plan, 'needed_in_priced_slots_kwh') %}
+        {% set currency = state_attr('sensor.home_energy_control_price_plan', 'currency') or 'EUR' %}
+        {% set status = states(plan) %}
+        {% set labels = {'charging': 'Charging', 'waiting_for_cheaper_window': 'Waiting for cheaper power', 'awaiting_vehicle': 'Waiting for vehicle', 'target_reached': 'Target reached', 'disabled': 'Smart charging off', 'awaiting_meter_or_charger': 'Waiting for meter or charger', 'phase_headroom': 'Waiting for phase headroom', 'battery_discharging': 'Battery is discharging', 'control_unavailable': 'Control unavailable', 'waiting_for_prices': 'Waiting for prices through departure', 'no_feasible_window': 'No feasible window', 'configure_ev_charger': 'Charger setup required'} %}
+        **{{ labels.get(status, 'Waiting for charging data') }}**{% if deadline %} · {{ as_local(deadline).strftime('%a %H:%M') }} departure{% endif %}
+        {% if priced_until and later is number and needed is number %}
+
+        Prices through **{{ as_local(priced_until).strftime('%a %H:%M') }}**. Estimated capacity after that time is **{{ '%.1f' | format(later) }} kWh**.
+        {% if needed > 0 %}The plan needs **{{ '%.1f' | format(needed) }} kWh** in already priced slots.{% endif %}
+        {% endif %}
+        {% if error %}
+
+        {{ error }}
+        {% elif shortfall is number and shortfall > 0 %}
+
+        **{{ '%.1f' | format(shortfall) }} kWh short** by departure at the forecast limits.
+        {% elif planned is number and (planned > 0 or not priced_until) %}
+
+        **{{ '%.1f' | format(planned) }} kWh** scheduled.
+        {% endif %}
+        {% if windows %}
+
+        | Slot | Price | Limit |
+        |:--|--:|--:|
+        {% for row in windows[:8] -%}
+        | {{ as_local(as_datetime(row.start)).strftime('%a %H:%M') }}–{{ as_local(as_datetime(row.end)).strftime('%H:%M') }} | {{ '%.3f' | format(row.price) }} | {{ row.amps }} A |
+        {% endfor %}
+
+        {{ currency }}/kWh · {{ [windows | length, 8] | min }} of {{ windows | length }} planned slots
+        {% endif %}
+  - type: grid
     cards:
     - type: entities
       title: Charging controls
       show_header_toggle: false
       entities:
       - entity: switch.home_energy_control_smart_ev_charging
+        name: Smart charging
       - entity: number.home_energy_control_ev_target_energy
+        name: Energy target
       - entity: number.home_energy_control_ev_departure_hour
-        name: Departure hour (local)
+        name: Local departure
       - entity: number.home_energy_control_ev_max_current
-      - entity: sensor.home_energy_control_ev_charge_plan
-      - type: attribute
-        entity: sensor.home_energy_control_ev_charge_plan
-        attribute: charger_status
-        name: Webasto connector
-      - type: attribute
-        entity: sensor.home_energy_control_ev_charge_plan
-        attribute: delivered_kwh
-        name: Delivered since connection (kWh)
-      - type: attribute
-        entity: sensor.home_energy_control_ev_charge_plan
-        attribute: shortfall_kwh
-        name: Unscheduled energy (kWh)
-      - type: attribute
-        entity: sensor.home_energy_control_ev_charge_plan
-        attribute: phase_currents_a
-        name: Webasto phase currents (A)
-      - entity: sensor.home_energy_control_ev_applied_current
+        name: Session limit
+      - entity: number.home_energy_control_ev_circuit_max_current
+        name: Circuit limit
       - entity: sensor.home_energy_control_ev_discharge_status
+        name: Battery interlock
       - type: button
         name: OCPP devices
         icon: mdi:ev-station
@@ -318,32 +471,13 @@ views:
           action: navigate
           navigation_path: /config/integrations/integration/ocpp
   - type: grid
-    column_span: 2
     cards:
-    - type: markdown
-      title: Planned charge windows
-      entity_id:
-      - sensor.home_energy_control_ev_charge_plan
-      content: |-
-        {% set plan = 'sensor.home_energy_control_ev_charge_plan' %}
-        {% set windows = state_attr(plan, 'windows') or [] %}
-        {% set error = state_attr(plan, 'error') %}
-        {% if error %}**Control unavailable** · {{ error }}{% endif %}
-        {% if windows %}
-        | Start | End | Import €/kWh | Planned limit |
-        | :--- | :--- | ---: | ---: |
-        {% for window in windows[:16] -%}
-        | {{ as_local(as_datetime(window.start)).strftime('%a %H:%M') }} | {{ as_local(as_datetime(window.end)).strftime('%H:%M') }} | {{ '%.3f' | format(window.price) }} | {{ window.amps }} A |
-        {% endfor %}
-        {% else %}
-        Status · {{ states(plan) | replace('_', ' ') }}
-        {% endif %}
     - type: history-graph
-      title: Webasto and site power · 24 hours
+      title: EV, battery and net grid · 24 hours
       hours_to_show: 24
       entities:
       - entity: sensor.home_energy_control_managed_ev_power
-        name: Webasto estimated power
+        name: EV Charger
       - entity: sensor.home_energy_control_grid_net_power
         name: Net grid
       - entity: sensor.home_energy_control_measured_battery_power
@@ -352,13 +486,32 @@ views:
   path: heat-pump
   icon: mdi:heat-pump
   type: sections
-  max_columns: 3
+  max_columns: 2
   sections:
   - type: grid
-    column_span: 1
     cards:
+    - type: heading
+      heading: Heat pump demand
+      icon: mdi:heat-pump
+    - type: markdown
+      content: |-
+        {% set decision = 'sensor.home_energy_control_decision' %}
+        {% set meter = state_attr(decision, 'heat_pump_power_entity') %}
+        {% set energy = state_attr(decision, 'heat_pump_forecast_kwh') %}
+        {% if meter and has_value(meter) %}
+        ## {{ states(meter, with_unit=true) }}
+        Live electrical input
+        {% elif meter %}
+        ## Meter unavailable
+        {% else %}
+        ## No power meter configured
+        {% endif %}
+        {% if energy is number %}
+
+        **{{ '%.1f' | format(energy) }} kWh** heat pump input expected across the price horizon.
+        {% endif %}
     - type: entities
-      title: Heat pump forecast
+      title: Forecast inputs
       show_header_toggle: false
       entities:
       - entity: switch.home_energy_control_heat_pump_forecast
@@ -374,34 +527,29 @@ views:
         entity: sensor.home_energy_control_decision
         attribute: weather_forecast_source
         name: Weather source
-      - type: attribute
-        entity: sensor.home_energy_control_decision
-        attribute: heat_pump_forecast_kwh
-        name: Heat pump in horizon (kWh)
       - entity: sensor.home_energy_control_forecast_load_energy
         name: Whole-site horizon
   - type: grid
-    column_span: 2
     cards:
+    - type: heading
+      heading: Demand outlook
+      icon: mdi:weather-partly-cloudy
     - type: markdown
-      title: Electrical input
-      content: |-
-        {% set meter = state_attr('sensor.home_energy_control_decision', 'heat_pump_power_entity') %}
-        {% if meter %}{{ states(meter, with_unit=true) }}{% else %}Choose a heat-pump meter in the integration options.{% endif %}
-    - type: markdown
-      title: Next heat pump intervals
       entity_id:
       - sensor.home_energy_control_price_plan
+      - switch.home_energy_control_heat_pump_forecast
       content: |-
         {% set rows = state_attr('sensor.home_energy_control_price_plan', 'load_forecast') or [] %}
         {% if rows and rows[0].heat_pump_w is number %}
-        | Start | Outdoor | Heat pump | Whole site |
-        | :--- | ---: | ---: | ---: |
+        | Start | Outside | Pump | Site |
+        |:--|--:|--:|--:|
         {% for row in rows[:8] -%}
-        | {{ as_local(as_datetime(row.start)).strftime('%a %H:%M') }} | {{ row.temperature_c if row.temperature_c is number else '—' }} °C | {{ (row.heat_pump_w / 1000) | round(2) }} kW | {{ (row.p50_w / 1000) | round(2) }} kW |
+        | {{ as_local(as_datetime(row.start)).strftime('%a %H:%M') }} | {{ ('%.1f °C' | format(row.temperature_c)) if row.temperature_c is number else '—' }} | {{ '%.2f' | format(row.heat_pump_w / 1000) }} kW | {{ '%.2f' | format(row.p50_w / 1000) }} kW |
         {% endfor %}
+        {% elif is_state('switch.home_energy_control_heat_pump_forecast', 'off') %}
+        The heat pump forecast is switched off.
         {% else %}
-        The heat pump model is waiting for aligned history.
+        Waiting for aligned heat pump and site history.
         {% endif %}
 - title: Settings
   path: controls

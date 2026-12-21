@@ -1,7 +1,15 @@
-# Home Energy Control 0.4.0
+# Home Energy Control 0.4.1
+
+- The EV Charger planner can reserve energy in published tariff slots when the estimated capacity after the price horizon falls short of the departure target. It shows the later capacity estimate, the requirement in priced slots, and any projected shortfall.
+- The EV Charger has separate session and circuit current limits adjustable from 6 to 32 A per phase. The circuit limit defaults to 25 A. Existing session settings are retained. The lower limit and measured Shelly phase headroom govern charging, with headroom reserved for the heat pump and battery charging.
+- The redesigned dashboard puts live power and EV session progress first, distinguishes measured battery power from the dispatch request, and brings together tariff extremes, battery windows, and heat pump demand. Design inspiration is credited to evcc.
+
+[EV Charger setup](docs/site-commissioning.md) · [Dashboard setup](dashboards/README.md)
+
+## Home Energy Control 0.4.0
 
 - The Home Assistant domain, component directory and default optimization entity IDs now use `home_energy_control`. The packaged dashboard and its URL use `home-energy-control`.
-- The Webasto OCPP planner budgets charging energy by departure time, uses measured Shelly phase headroom, and takes earlier slots when their prices are close to the marginal tariff. Smart charging respects concurrent battery charging and pauses during battery discharge. The EV tab shows planned windows and projected shortfalls.
+- The OCPP EV Charger planner budgets charging energy by departure time, uses measured Shelly phase headroom, and takes earlier slots when their prices are close to the marginal tariff. Smart charging respects concurrent battery charging and pauses during battery discharge. The EV tab shows planned windows and projected shortfalls.
 - Heat pump demand has first claim on charging headroom. The optional weather-aware forecast adds metered heat pump demand once. Bind the native Pomp MP Local power sensor when available.
 - The redesigned dashboard has an overview for battery, EV, and heat pump activity plus dedicated Battery & prices, EV charging, Heat pump, and Settings views.
 

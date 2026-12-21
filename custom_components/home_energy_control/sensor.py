@@ -347,14 +347,14 @@ SENSORS: tuple[HomeEnergyControlSensorDescription, ...] = (
     ),
     HomeEnergyControlSensorDescription(
         key="managed_ev_power", translation_key="managed_ev_power",
-        name="Webasto estimated power",
+        name="EV Charger estimated power",
         device_class=SensorDeviceClass.POWER, state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfPower.WATT,
         value_fn=lambda data: _ev_control(data).get("power_w"),
     ),
     HomeEnergyControlSensorDescription(
         key="ev_applied_current", translation_key="ev_applied_current",
-        name="Webasto applied current limit",
+        name="EV Charger applied current limit",
         device_class=SensorDeviceClass.CURRENT, state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement="A", value_fn=lambda data: _ev_control(data).get("limit_a"),
     ),

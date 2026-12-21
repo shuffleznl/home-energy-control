@@ -85,25 +85,6 @@ def _expected_optimizer_entities() -> set[str]:
     return expected
 
 
-def _dashboard_entity_ids(value: object) -> set[str]:
-    """Recursively collect entity IDs from parsed Lovelace YAML."""
-    if isinstance(value, list):
-        result: set[str] = set()
-        for item in value:
-            result.update(_dashboard_entity_ids(item))
-        return result
-    if not isinstance(value, dict):
-        return set()
-
-    result = set()
-    entity_id = value.get("entity")
-    if isinstance(entity_id, str):
-        result.add(entity_id)
-    for child in value.values():
-        result.update(_dashboard_entity_ids(child))
-    return result
-
-
 def main() -> None:
     """Reject cross-domain entity collisions and missing predictive controls."""
     source = DASHBOARD.read_text(encoding="utf-8")
@@ -153,7 +134,7 @@ def main() -> None:
 
     validate_optional_translator(dashboard)
     assert [view["title"] for view in dashboard["views"]] == [
-        "Overview", "Battery & prices", "EV charging", "Heat pump", "Settings",
+        "Overview", "Battery & prices", "EV Charger", "Heat pump", "Settings",
     ]
     assert [view["path"] for view in dashboard["views"]] == [
         "overview", "forecast", "ev", "heat-pump", "controls",
@@ -173,6 +154,7 @@ def main() -> None:
         "sensor.home_energy_control_measured_battery_power",
         "sensor.home_energy_control_grid_charge_headroom",
         "switch.home_energy_control_automatic_control",
+        "number.home_energy_control_ev_circuit_max_current",
         "/config/integrations/integration/ocpp",
         "navigation_path: /home-energy-control/ev",
         "navigation_path: /home-energy-control/heat-pump",
@@ -184,15 +166,11 @@ def main() -> None:
         if token in source:
             raise AssertionError(f"dashboard still references a legacy namespace: {token}")
 
-    dashboard_entities = {
-        entity_id
-        for entity_id in _dashboard_entity_ids(dashboard)
-        if re.fullmatch(
-            r"(?:sensor|select|number|switch)\."
-            r"home_energy_control_[a-z0-9_]+",
-            entity_id,
-        )
-    }
+    # Include entity IDs embedded in Markdown templates and update triggers.
+    dashboard_entities = set(re.findall(
+        r"\b(?:sensor|select|number|switch)\.home_energy_control_[a-z0-9_]+\b",
+        source,
+    ))
     unknown_entities = dashboard_entities - _expected_optimizer_entities()
     if unknown_entities:
         raise AssertionError(

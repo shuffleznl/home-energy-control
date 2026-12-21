@@ -51,6 +51,7 @@ from .const import (
     CONF_ENABLE_PEAK_POWER,
     CONF_ENERGY_TAX_PER_KWH,
     CONF_EV_CHARGING_THRESHOLD_W,
+    CONF_EV_CIRCUIT_MAX_CURRENT,
     CONF_EV_CONTROL_ENABLED,
     CONF_EV_DEPARTURE_HOUR,
     CONF_EV_FORECAST_MODE,
@@ -404,6 +405,7 @@ class HomeEnergyControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             CONF_EV_CONTROL_ENABLED,
             CONF_EV_DEPARTURE_HOUR,
             CONF_EV_MAX_CURRENT,
+            CONF_EV_CIRCUIT_MAX_CURRENT,
             CONF_EV_TARGET_ENERGY,
         }:
             options[CONF_STRATEGY_PROFILE] = "custom"
@@ -3268,7 +3270,7 @@ class HomeEnergyControlCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._stabilize_runtime_action(decision)
             ev_control = getattr(self, "ev_control", None)
             if decision.action == "discharge" and ev_control and ev_control.battery_interlock_active():
-                self._idle_from(decision, "Waiting for Webasto current to stop before battery discharge")
+                self._idle_from(decision, "Waiting for EV Charger current to stop before battery discharge")
             if decision.action in {"charge", "discharge"} and (
                 decision.attributes.get("runtime_hysteresis_applied")
                 or "grid_import_measurement_source" in decision.attributes

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from homeassistant.components.number import NumberEntity, NumberEntityDescription
+from homeassistant.components.number import NumberEntity, NumberEntityDescription, NumberMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTime
 from homeassistant.core import HomeAssistant
@@ -21,6 +21,7 @@ from .const import (
     CONF_DISCHARGE_SPREAD_PRICE_TOLERANCE,
     CONF_ENERGY_TAX_PER_KWH,
     CONF_EV_CHARGING_THRESHOLD_W,
+    CONF_EV_CIRCUIT_MAX_CURRENT,
     CONF_EV_DEPARTURE_HOUR,
     CONF_EV_MAX_CURRENT,
     CONF_EV_TARGET_ENERGY,
@@ -49,6 +50,7 @@ from .const import (
     FORCE_H3_MIN_MODULES,
 )
 from .coordinator import HomeEnergyControlCoordinator
+from .ev_schedule import MAX_CHARGE_A, MIN_CHARGE_A
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -70,9 +72,17 @@ NUMBERS: tuple[HomeEnergyControlNumberDescription, ...] = (
         native_step=1, option_key=CONF_EV_DEPARTURE_HOUR,
     ),
     HomeEnergyControlNumberDescription(
-        key="ev_max_current", translation_key="ev_max_current", name="EV maximum current",
-        icon="mdi:current-ac", native_min_value=6, native_max_value=32,
+        key="ev_max_current", translation_key="ev_max_current", name="EV Charger session limit",
+        icon="mdi:current-ac", native_min_value=MIN_CHARGE_A, native_max_value=MAX_CHARGE_A,
         native_step=1, native_unit_of_measurement="A", option_key=CONF_EV_MAX_CURRENT,
+        mode=NumberMode.BOX,
+    ),
+    HomeEnergyControlNumberDescription(
+        key="ev_circuit_max_current", translation_key="ev_circuit_max_current",
+        name="EV Charger circuit limit", icon="mdi:circuit-breaker",
+        native_min_value=MIN_CHARGE_A, native_max_value=MAX_CHARGE_A,
+        native_step=1, native_unit_of_measurement="A", option_key=CONF_EV_CIRCUIT_MAX_CURRENT,
+        mode=NumberMode.BOX,
     ),
     HomeEnergyControlNumberDescription(
         key="inverter_reference_full_scale",

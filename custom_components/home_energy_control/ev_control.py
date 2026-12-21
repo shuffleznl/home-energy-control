@@ -1,4 +1,4 @@
-"""Scheduled Webasto Next current control through Home Assistant OCPP."""
+"""Scheduled EV Charger current control through Home Assistant OCPP."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BATTERY_POWER_ENTITY,
+    CONF_EV_CIRCUIT_MAX_CURRENT,
     CONF_EV_CONTROL_DEVICE,
     CONF_EV_CONTROL_ENABLED,
     CONF_EV_DEPARTURE_HOUR,
@@ -28,7 +29,13 @@ from .const import (
     DOMAIN,
 )
 from .electrical import NOMINAL_PHASE_VOLTAGE_V, rating_power_w
-from .ev_schedule import MIN_CHARGE_A, charger_headroom, select_charge_slots
+from .ev_schedule import (
+    MAX_CHARGE_A,
+    MIN_CHARGE_A,
+    charger_headroom,
+    estimate_unpriced_energy_kwh,
+    select_charge_slots,
+)
 from .site_forecast import finite_number
 
 if TYPE_CHECKING:
@@ -139,7 +146,7 @@ class EvChargeController:
                 elif self._last_device and self._applied_amps:
                     await self._apply_limit(self._last_device, 0, now)
                 elif enabled:
-                    result["status"] = "configure_webasto"
+                    result["status"] = "configure_ev_charger"
             except (HomeAssistantError, TimeoutError, ValueError, KeyError, TypeError) as error:
                 result.update(status="control_unavailable", error=str(error))
                 if device and enabled:
@@ -174,12 +181,12 @@ class EvChargeController:
         current_json = await self._configuration(device, "OcppMeterCurrent")
         currents = [finite_number(part) for part in json.loads(current_json)]
         if len(currents) != 3 or any(amps is None or not 0 <= amps <= 36 for amps in currents):
-            raise ValueError("Invalid Webasto phase-current measurement")
+            raise ValueError("Invalid EV Charger phase-current measurement")
         self._last_currents = currents
         if self._last_energy_at is None or now - self._last_energy_at >= timedelta(minutes=1):
             total_wh = finite_number(await self._configuration(device, "OcppMeterEnergy"))
             if total_wh is None or total_wh < 0:
-                raise ValueError("Invalid Webasto import energy")
+                raise ValueError("Invalid EV Charger import energy")
             self._energy_kwh = total_wh / 1000
             self._last_energy_at = now
         self._meter_at = now
@@ -211,7 +218,10 @@ class EvChargeController:
         plan_updated = dt_util.parse_datetime(str(data.get("updated_at", "")))
         rating = str(self.option(CONF_GRID_CONNECTION_RATING))
         watts = rating_power_w(rating) if rating.startswith("3x") else None
-        maximum = min(32, int(self.option(CONF_EV_MAX_CURRENT)))
+        session_limit = int(self.option(CONF_EV_MAX_CURRENT))
+        circuit_limit = int(self.option(CONF_EV_CIRCUIT_MAX_CURRENT))
+        maximum = min(MAX_CHARGE_A, session_limit, circuit_limit)
+        result["configured_max_a"] = maximum
         battery = self.hass.states.get(str(self.option(CONF_BATTERY_POWER_ENTITY)))
         battery_w = finite_number(battery.state) if battery and now - battery.last_reported < timedelta(seconds=45) else None
         limit = 0
@@ -219,12 +229,16 @@ class EvChargeController:
             result["status"] = "awaiting_meter_or_charger"
         elif remaining <= 0:
             result["status"] = "target_reached"
-        elif rows and plan_updated and now - plan_updated < self.coordinator.update_interval + timedelta(minutes=2):
-            if datetime.fromisoformat(rows[-1]["end"]) >= deadline:
-                limit = self._scheduled_limit(
-                    result, data, rows, now, deadline, remaining, watts, maximum,
-                    battery_w, phases, currents, status,
-                )
+        elif (
+            rows
+            and plan_updated
+            and now - plan_updated < self.coordinator.update_interval + timedelta(minutes=2)
+            and datetime.fromisoformat(rows[-1]["end"]) > now
+        ):
+            limit = self._scheduled_limit(
+                result, data, rows, now, deadline, remaining, watts, maximum,
+                battery_w, phases, currents, status,
+            )
         await self._apply_limit(device, limit, now)
         return result
 
@@ -237,33 +251,52 @@ class EvChargeController:
         fuse_amps = grid_w / (3 * NOMINAL_PHASE_VOLTAGE_V)
         planned_w = float(data.get("target_power_w", 0)) if data.get("action") == "charge" else 0
         live_reserve_w = self.coordinator._heat_pump_priority_reserve_w()
-        limit = charger_headroom(
-            phases, currents, fuse_amps, maximum,
+        phase_limit = charger_headroom(
+            phases, currents, fuse_amps, MAX_CHARGE_A,
             battery_w=battery_w, planned_charge_w=planned_w, priority_reserve_w=live_reserve_w,
         )
+        limit = min(phase_limit, maximum)
         # Forecasts already account for individual battery charge windows.
         # Learn the site's recurring phase imbalance while the battery is idle.
         while self._headroom_samples and now - self._headroom_samples[0][0] > timedelta(minutes=6):
             self._headroom_samples.popleft()
         if abs(battery_w) < 300 and not planned_w:
-            self._headroom_samples.append((now, limit))
+            self._headroom_samples.append((now, phase_limit))
         planning_maximum = min(
             maximum,
             max(MIN_CHARGE_A, median_low([amps for _, amps in self._headroom_samples]))
             if self._headroom_samples else maximum,
         )
+        priced_until = datetime.fromisoformat(rows[-1]["end"])
+        partial_prices = priced_until < deadline
+        unpriced_kwh = 0.0
+        if partial_prices:
+            # Use the lower quartile of recent idle-battery headroom so one
+            # favorable reading cannot defer the whole session.
+            recent = sorted(amps for _, amps in self._headroom_samples)
+            conservative_amps = recent[(len(recent) - 1) // 4] if recent else limit
+            unpriced_amps = min(planning_maximum, conservative_amps)
+            unpriced_kwh = estimate_unpriced_energy_kwh(priced_until, deadline, unpriced_amps)
+            result["prices_available_until"] = priced_until.isoformat()
+            result["unpriced_capacity_kwh"] = round(unpriced_kwh, 3)
+        priced_kwh = max(remaining - unpriced_kwh, 0)
+        if partial_prices:
+            result["needed_in_priced_slots_kwh"] = round(priced_kwh, 3)
         windows = select_charge_slots(
-            rows, now, deadline, remaining, fuse_amps, planning_maximum,
+            rows, now, deadline, priced_kwh, fuse_amps, planning_maximum,
             float(self.option(CONF_HEAT_PUMP_PRIORITY_POWER_W)),
+            trim_last_slot=partial_prices,
         )
         result["windows"] = [window.as_dict() for window in windows]
         result["planning_max_a"] = planning_maximum
-        scheduled = sum(window.expected_kwh for window in windows)
-        result["planned_kwh"] = round(min(scheduled, remaining), 3)
-        result["shortfall_kwh"] = round(max(remaining - scheduled, 0), 3)
+        scheduled = min(sum(window.expected_kwh for window in windows), remaining)
+        result["planned_kwh"] = round(scheduled, 3)
+        result["shortfall_kwh"] = round(max(remaining - scheduled - unpriced_kwh, 0), 3)
         current_slot = next((window for window in windows if window.start <= now < window.end), None)
         if status not in CONNECTED:
             result["status"] = "awaiting_vehicle"
+        elif partial_prices and not priced_kwh:
+            result["status"] = "waiting_for_prices"
         elif not current_slot:
             result["status"] = "waiting_for_cheaper_window" if windows else "no_feasible_window"
         elif battery_w > 300 or data.get("action") == "discharge":
@@ -281,7 +314,7 @@ class EvChargeController:
         if self._state is None:
             self._state = await self._store.async_load() or {}
         if self._energy_kwh is None:
-            raise ValueError("Waiting for Webasto energy meter")
+            raise ValueError("Waiting for EV Charger energy meter")
         baseline = self._state.get("baseline_kwh")
         was_detached = bool(self._state.get("detached"))
         reset = self._state.get("device") != device or baseline is None or self._energy_kwh < baseline

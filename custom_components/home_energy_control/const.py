@@ -71,6 +71,7 @@ DASHBOARD_ENTITY_OBJECT_IDS = {
     "number.ev_target_energy": "home_energy_control_ev_target_energy",
     "number.ev_departure_hour": "home_energy_control_ev_departure_hour",
     "number.ev_max_current": "home_energy_control_ev_max_current",
+    "number.ev_circuit_max_current": "home_energy_control_ev_circuit_max_current",
     "sensor.ev_charge_plan": "home_energy_control_ev_charge_plan",
     "sensor.managed_ev_power": "home_energy_control_managed_ev_power",
     "sensor.ev_applied_current": "home_energy_control_ev_applied_current",
@@ -141,6 +142,7 @@ CONF_EV_CONTROL_ENABLED = "ev_control_enabled"
 CONF_EV_TARGET_ENERGY = "ev_target_energy_kwh"
 CONF_EV_DEPARTURE_HOUR = "ev_departure_hour"
 CONF_EV_MAX_CURRENT = "ev_max_current_a"
+CONF_EV_CIRCUIT_MAX_CURRENT = "ev_circuit_max_current_a"
 CONF_EV_POWER_ENTITY = "ev_power_entity"
 CONF_OCPP_PRIMARY_POWER = "ocpp_primary_power"
 CONF_OCPP_PRIMARY_STATUS = "ocpp_primary_status"
@@ -288,6 +290,7 @@ DEFAULTS = {
     CONF_EV_TARGET_ENERGY: 20.0,
     CONF_EV_DEPARTURE_HOUR: 7.0,
     CONF_EV_MAX_CURRENT: 32.0,
+    CONF_EV_CIRCUIT_MAX_CURRENT: 25.0,
     CONF_EV_POWER_ENTITY: "",
     CONF_OCPP_PRIMARY_POWER: "",
     CONF_OCPP_PRIMARY_STATUS: "",
